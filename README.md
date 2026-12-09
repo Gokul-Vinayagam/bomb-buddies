@@ -9,6 +9,11 @@ are authored procedurally. The included GUT framework is a test-only dependency.
 
 ## Build and play
 
+The delivered project ZIP also includes the ready-built APK at
+`docs/BombBuddies.apk`, so its landing-page download works locally. The optional
+`history.bundle` contains the local phase commits; the working source is already
+expanded in the project folder.
+
 On Linux or WSL2, from the repository root:
 
 ```sh
