@@ -19,6 +19,10 @@ metadata=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),
 assert "package: name='org.bombbuddies.party'" in metadata
 assert "sdkVersion:'26'" in metadata
 assert "native-code: 'arm64-v8a'" in metadata
+assert "versionCode='2'" in metadata
+manifest=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','xmltree',str(apk),'AndroidManifest.xml'],text=True)
+assert 'org.bombbuddies.lan.BuddyLogProvider' in manifest
+assert 'org.bombbuddies.party.diagnostics' in manifest
 permissions=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','permissions',str(apk)],text=True)
 for name in ['INTERNET','ACCESS_WIFI_STATE','ACCESS_NETWORK_STATE','CHANGE_WIFI_MULTICAST_STATE','NEARBY_WIFI_DEVICES']:
     assert 'android.permission.'+name in permissions,name

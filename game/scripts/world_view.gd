@@ -3,6 +3,7 @@ extends Node3D
 
 var buddies: Array[BuddyView] = []
 var platforms: Array[MeshInstance3D] = []
+var sun: DirectionalLight3D
 var camera: Camera3D
 var hazard: MeshInstance3D
 var water_mesh: MeshInstance3D
@@ -14,10 +15,13 @@ var bomb_views: Array[MeshInstance3D] = []
 var explosions: Array[ExplosionView] = []
 var effect_index := 0
 var rope_segments: Array[MeshInstance3D] = []
+var ragdolls: Dictionary = {}
+var slow_motion := 0.0
+var floors: Array[StaticBody3D] = []
 var objectives: Array[MeshInstance3D] = []
 
 
-func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
+func build(chosen_mode: int, chosen_arena: int, count: int = 6, looks: Array = []) -> void:
 	arena = chosen_arena
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
@@ -29,7 +33,7 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.environment = env
 	add_child(environment)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -25, 0)
 	sun.light_color = Palette.WHITE
 	sun.light_energy = 0.85
@@ -45,11 +49,27 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 	for index: int in range(count):
 		var buddy := BuddyView.new()
 		add_child(buddy)
-		buddy.build(index, int(Profile.data["hat"]) if index == 0 else index % 4)
+		var look: Dictionary = (
+			BuddyAppearance.sanitize(looks[index])
+			if index < looks.size()
+			else {"hat": index % 4, "color": index, "face": 0}
+		)
+		buddy.build(index, int(look["hat"]), int(look["color"]), int(look["face"]))
 		buddies.append(buddy)
 	for surface: Dictionary in ArenaMap.platforms(chosen_mode, chosen_arena, 0):
 		var mesh := box(surface["p"], surface["s"], Palette.ARENAS[arena])
 		platforms.append(mesh)
+		var floor_body := StaticBody3D.new()
+		floor_body.collision_layer = 2
+		floor_body.collision_mask = 4
+		floor_body.position = surface["p"]
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = surface["s"]
+		collider.shape = shape
+		floor_body.add_child(collider)
+		add_child(floor_body)
+		floors.append(floor_body)
 	hazard = box(Vector3.ZERO, Vector3(1.5, 0.9, 1.5), Palette.YELLOW)
 	var water := PlaneMesh.new()
 	water.size = Vector2(80, 80)
@@ -81,7 +101,7 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 		add_child(effect)
 		explosions.append(effect)
 	if chosen_mode == 2:
-		for index: int in range(count - 1):
+		for index: int in range((count - 1) * (RopeRig.LINKS_PER_SPAN + 1)):
 			rope_segments.append(box(Vector3.ZERO, Vector3.ONE, Palette.YELLOW))
 	if chosen_mode in [3, 4, 5]:
 		var total := 2 if chosen_mode == 5 else 3
@@ -138,30 +158,22 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 	if hit_stop > 0:
 		hit_stop -= delta
 		return
+	slow_motion = maxf(0.0, slow_motion - delta)
+	if slow_motion > 0:
+		delta *= 0.5
 	var surfaces := ArenaMap.platforms(sim.mode, sim.arena, sim.tick)
 	for index: int in range(platforms.size()):
 		platforms[index].position = surfaces[index]["p"]
+		floors[index].position = surfaces[index]["p"]
 		platforms[index].scale = surfaces[index]["s"]
 	for index: int in range(buddies.size()):
 		var state: Dictionary = sim.players[index]
+		buddies[index].body.visible = not (
+			ragdolls.has(index) and is_instance_valid(ragdolls[index])
+		)
 		buddies[index].position = state["p"]
 		buddies[index].emote = int(state["emote"]) if int(state["emote"]) < 8 else -1
 		buddies[index].animate(delta, state["v"], bool(state["alive"]), state["facing"])
-	for index: int in range(rope_segments.size()):
-		var from := Vector3(sim.players[index]["p"]) + Vector3.UP * 0.8
-		var to := Vector3(sim.players[index + 1]["p"]) + Vector3.UP * 0.8
-		var rope := rope_segments[index]
-		rope.position = (from + to) * 0.5
-		if from.distance_to(to) > 0.01:
-			rope.look_at(
-				to,
-				(
-					Vector3.FORWARD
-					if absf((to - from).normalized().dot(Vector3.UP)) > 0.99
-					else Vector3.UP
-				)
-			)
-		rope.scale = Vector3(0.07, 0.07, maxf(0.01, from.distance_to(to)))
 	if sim.mode == 5:
 		for team: int in range(2):
 			objectives[team].position = (
@@ -208,6 +220,10 @@ func boom(event: Dictionary) -> void:
 	effect_index += 1
 	shake = Feel.CAMERA_SHAKE
 	hit_stop = Feel.HIT_STOP
+	for slot: int in range(buddies.size()):
+		var distance := buddies[slot].position.distance_to(event["p"])
+		if distance < (5.5 if int(event.get("type", 0)) == 5 else 3.5):
+			ragdoll(slot, event["p"], bool(event.get("final", false)))
 
 
 func arena_props() -> void:
@@ -234,3 +250,58 @@ func arena_props() -> void:
 				box(base + Vector3.UP * 2.5, Vector3(0.2, 5, 0.2), Palette.NAVY)
 				var sail := box(base + Vector3(0.8, 3, 0), Vector3(1.5, 2.0, 0.1), Palette.WHITE)
 				sail.rotation.z = side * 0.15
+
+
+func render_rope(rig: RopeRig) -> void:
+	var segment := 0
+	for span: int in range(rig.anchors.size() - 1):
+		var from := rig.anchors[span].position
+		for point: int in range(RopeRig.LINKS_PER_SPAN + 1):
+			var to := (
+				rig.anchors[span + 1].position
+				if point == RopeRig.LINKS_PER_SPAN
+				else rig.links[span * RopeRig.LINKS_PER_SPAN + point].position
+			)
+			var mesh := rope_segments[segment]
+			mesh.position = (from + to) * 0.5
+			if from.distance_to(to) > 0.01:
+				mesh.look_at(
+					to,
+					(
+						Vector3.FORWARD
+						if absf((to - from).normalized().dot(Vector3.UP)) > 0.99
+						else Vector3.UP
+					)
+				)
+			mesh.scale = Vector3(0.07, 0.07, maxf(0.01, from.distance_to(to)))
+			from = to
+			segment += 1
+
+
+func ragdoll(slot: int, origin: Vector3, final: bool) -> void:
+	if slot < 0 or slot >= buddies.size():
+		return
+	if ragdolls.has(slot) and is_instance_valid(ragdolls[slot]):
+		ragdolls[slot].queue_free()
+	var doll := BuddyRagdoll.new()
+	add_child(doll)
+	doll.build(
+		buddies[slot], (buddies[slot].position - origin).normalized() * 7 + Vector3.UP * 5, final
+	)
+	ragdolls[slot] = doll
+	if final:
+		slow_motion = 1.0
+		for effect: ExplosionView in explosions:
+			effect.particles.speed_scale = 0.5
+
+
+func finish_effects() -> void:
+	for slot: int in ragdolls:
+		if is_instance_valid(ragdolls[slot]):
+			ragdolls[slot].queue_free()
+	ragdolls.clear()
+	for buddy: BuddyView in buddies:
+		buddy.body.show()
+	slow_motion = 0.0
+	for effect: ExplosionView in explosions:
+		effect.particles.speed_scale = 1.0

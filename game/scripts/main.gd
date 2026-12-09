@@ -1,5 +1,8 @@
 extends Node3D
 
+var rope: RopeRig
+var scheduled := EventSchedule.new()
+var quality := DeviceQuality.new()
 var menu: MenuUI
 var world: WorldView
 var sim: MatchSim
@@ -18,6 +21,8 @@ var test_arena := 0
 var test_wait := 0.0
 var test_host := false
 var is_saboteur := false
+var repair_station := -1
+var repair_progress := 0
 var notices: Array[Dictionary] = []
 var visual_error := Vector3.ZERO
 var audio: PartyAudio
@@ -41,7 +46,7 @@ func _ready() -> void:
 		if arg.begins_with("--arena="):
 			test_arena = int(arg.trim_prefix("--arena="))
 	if not auto_test:
-		DeviceQuality.apply(get_viewport())
+		quality.configure(get_viewport())
 	menu = MenuUI.new()
 	add_child(menu)
 	menu.play_requested.connect(start_local)
@@ -117,7 +122,10 @@ func host_room() -> void:
 
 
 func join_room(value: String) -> void:
-	var address := RoomCode.decode(value) if value.length() == 4 else value
+	var address := (
+		RoomCode.decode(value) if value.length() in [4, 8] and not "." in value else value
+	)
+	DiagnosticsService.record("join", "input=%s address=%s" % [value, address])
 	var error := session.join(address)
 	menu.status.text = (
 		"Finding your buddies…" if error == OK else "Enter a valid room code or local IP address."
@@ -153,6 +161,9 @@ func start_remote(mode: int, arena: int, slot: int, role: bool, count: int) -> v
 
 
 func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
+	scheduled = EventSchedule.new()
+	repair_station = -1
+	repair_progress = 0
 	local_slot = slot
 	podium = false
 	replay = PartyReplay.new()
@@ -163,11 +174,21 @@ func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 	sim.setup(mode, arena, count)
 	if test_ticks > 0:
 		sim.duration = test_ticks
+	if mode == 2:
+		rope = RopeRig.new()
+		add_child(rope)
+		rope.build(sim.players, session.peer == null or session.hosting)
 	predicted = sim.players[local_slot].duplicate(true)
 	world = WorldView.new()
 	add_child(world)
 	if DisplayServer.get_name() != "headless":
-		world.build(mode, arena, count)
+		var looks := session.appearances() if session.hosting else session.looks.duplicate()
+		if session.peer == null:
+			looks = session.appearances()
+			looks[local_slot] = BuddyAppearance.local()
+		world.build(mode, arena, count, looks)
+		quality.configure(get_viewport())
+		quality.apply(get_viewport(), world)
 		audio = PartyAudio.new()
 		add_child(audio)
 		audio.arena = arena
@@ -190,7 +211,7 @@ func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not running:
+	if not running or sim.over:
 		return
 	if sim.tick % 3 == 0 and not auto_test:
 		replay.record(sim.players)
@@ -216,15 +237,23 @@ func _physics_process(_delta: float) -> void:
 				inputs.append(
 					session.inputs_for(slot) if session.hosting else BuddyBot.input(sim, slot)
 				)
+		if is_instance_valid(rope):
+			rope.pull(sim.players)
 		sim.step(inputs)
-		for event: Dictionary in sim.events:
+		if is_instance_valid(rope):
+			rope.follow(sim.players)
+		for index: int in range(sim.events.size()):
+			var event: Dictionary = sim.events[index]
+			event["event_id"] = "%d:%d" % [sim.tick, index]
+			event["present_ms"] = Time.get_ticks_msec() + EventSchedule.LEAD_MS
+			event["final"] = sim.over
+			if str(event["kind"]) == "end" and not auto_test:
+				event["present_ms"] += 1000
 			on_event(event)
 			if session.hosting:
 				session.receive_event.rpc(event)
 		if session.hosting and sim.tick % 2 == 0:
 			session.broadcast_state()
-		if sim.over:
-			finish_match()
 
 
 func receive_snapshot(bytes: PackedByteArray) -> void:
@@ -248,6 +277,8 @@ func receive_snapshot(bytes: PackedByteArray) -> void:
 	sim.tick = int(frame["tick"]) + roundi(session.snapshots.ping_ms * 0.03)
 	sim.players = frame["players"]
 	sim.players[local_slot] = predicted.duplicate(true)
+	if is_instance_valid(rope):
+		rope.follow(sim.players)
 	sim.bombs = frame["bombs"]
 	sim.water = float(frame["water"])
 	sim.carrier = int(frame["carrier"])
@@ -260,25 +291,59 @@ func receive_snapshot(bytes: PackedByteArray) -> void:
 		sim.winner = int(frame["winner"])
 
 
+func server_now() -> float:
+	return (
+		Time.get_ticks_msec()
+		+ (session.snapshots.offset_ms if session.peer != null and not session.hosting else 0.0)
+	)
+
+
 func on_event(event: Dictionary) -> void:
-	if str(event.get("kind", "")) == "end" and session.peer != null and not session.hosting:
+	scheduled.enqueue(event, server_now())
+
+
+func present_event(event: Dictionary) -> void:
+	var kind := str(event.get("kind", ""))
+	if kind == "repair" and int(event["slot"]) == local_slot:
+		repair_station = int(event["station"])
+		repair_progress = int(event["progress"])
+	if kind == "boom":
+		DiagnosticsService.record(
+			"boom_deadline",
+			(
+				"%s lateness_ms=%.1f clock_ready=%s"
+				% [
+					event.get("event_id", ""),
+					event["late_ms"],
+					session.hosting or session.snapshots.clock_ready
+				]
+			)
+		)
+	if kind == "end":
 		if running:
 			sim.winner = int(event["slot"])
 			sim.saboteur = int(event.get("saboteur", -1))
 			finish_match()
-	else:
-		if running and DisplayServer.get_name() != "headless":
-			if str(event.get("kind", "")) == "boom":
-				world.boom(event)
-				audio.play_sound("boom", event["p"])
-			elif str(event.get("kind", "")) == "throw":
-				audio.play_sound("throw", event["p"])
+	elif running and DisplayServer.get_name() != "headless":
+		if kind == "boom":
+			world.boom(event)
+			audio.play_sound("boom", event["p"])
+		elif kind == "eliminated":
+			world.ragdoll(
+				int(event["slot"]),
+				Vector3(event["p"]) - Vector3.UP,
+				bool(event.get("final", false))
+			)
+		elif kind == "throw":
+			audio.play_sound("throw", event["p"])
 
 
 func finish_match() -> void:
 	if not running:
 		return
 	running = false
+	if is_instance_valid(world) and DisplayServer.get_name() != "headless":
+		world.finish_effects()
 	if not auto_test:
 		replay.start()
 		podium = true
@@ -319,6 +384,11 @@ func finish_match() -> void:
 
 
 func _process(delta: float) -> void:
+	if session != null:
+		for event: Dictionary in scheduled.due(server_now()):
+			present_event(event)
+	if running and not auto_test and quality.sample(Engine.get_frames_per_second(), delta):
+		quality.apply(get_viewport(), world)
 	if podium and is_instance_valid(world) and DisplayServer.get_name() != "headless":
 		podium_clock += delta
 		if replay.playing and podium_clock < 4:
@@ -358,6 +428,8 @@ func _process(delta: float) -> void:
 					sim.players[slot] = state
 	if DisplayServer.get_name() != "headless":
 		world.render(sim, delta, local_slot)
+		if is_instance_valid(rope):
+			world.render_rope(rope)
 		world.buddies[local_slot].position += visual_error
 	visual_error *= exp(-delta * 18)
 	if sim.mode == 1:
@@ -370,10 +442,12 @@ func _process(delta: float) -> void:
 			(
 				"SECRET: You are the saboteur. GRAB plants a fake bomb."
 				if is_saboteur
-				else "CREW: Hold GRAB at the three repair stations."
+				else "CREW: Complete timing, sequence and pump repairs."
 			)
 			+ " · Repairs %d/18" % sim.task_progress
 		)
+		if repair_station >= 0 and not is_saboteur:
+			menu.message.text += " · " + RepairTask.hint(repair_station, repair_progress, sim.tick)
 		if sim.vote_until > sim.tick and not vote_visible:
 			vote_visible = true
 			menu.show_vote(sim.players.size())
@@ -387,20 +461,31 @@ func _process(delta: float) -> void:
 		)
 	menu.timer_label.text = "%02d" % maxi(0, (sim.duration - sim.tick) / 60)
 	var net := session.snapshots
+	var diagnostic := DiagnosticsService.instance()
+	if diagnostic != null:
+		diagnostic.metrics = {
+			"ping_ms": net.ping_ms,
+			"jitter_ms": net.jitter_ms,
+			"snapshot_loss_percent": 100.0 * net.lost / maxi(1, net.lost + net.received)
+		}
 	menu.debug_label.text = (
-		"%d ms RTT · %d ms jitter · %.1f%% loss · 60 Hz"
+		"%d ms RTT · %d ms jitter · %.1f%% loss · %d FPS · 60 Hz"
 		% [
 			roundi(net.ping_ms),
 			roundi(net.jitter_ms),
-			100.0 * net.lost / maxi(1, net.lost + net.received)
+			100.0 * net.lost / maxi(1, net.lost + net.received),
+			Engine.get_frames_per_second()
 		]
 	)
 
 
 func leave() -> void:
+	scheduled = EventSchedule.new()
 	podium = false
 	running = false
 	session.close()
+	if is_instance_valid(rope):
+		rope.queue_free()
 	if is_instance_valid(world):
 		world.queue_free()
 	if is_instance_valid(audio):

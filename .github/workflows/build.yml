@@ -29,16 +29,19 @@ jobs:
       - name: Unit, palette and layout checks
         run: |
           mkdir -p build/reports
+          set -o pipefail
           tools/check.sh | tee build/reports/checks.log
           godot --headless --path game --script res://tests/benchmark.gd | tee build/reports/benchmark.log
         shell: bash
       - name: Six-process impaired network matches
-        run: python tests/integration.py --stress --output build/reports/network.json
+        run: python tests/integration.py --stress --room-code --output build/reports/network.json
       - name: Disconnect and reconnect checks
         run: python tests/reconnect.py
       - name: Export signed development APK
         run: ./build_apk.sh
         shell: bash
+      - name: Validate exported package
+        run: python tools/test_apk_contents.py --godot godot --sdk "${ANDROID_HOME:-$GITHUB_WORKSPACE/.cache/android-sdk}"
       - name: Package site and checksums
         run: |
           cp build/BombBuddies.apk docs/BombBuddies.apk

@@ -33,7 +33,7 @@ On desktop, open `game/project.godot` in Godot 4.3 or newer and press Run. Use
 WASD to move, Space to jump, F to throw, E to grab/kick/punch/interact, Q to emote.
 Gamepad left stick and A/X/B map to movement, jump, throw and grab. On phones,
 use the floating left stick and the four right-side buttons. Settings can swap
-control sides. Tap EMOTE to open the eight-choice wheel grid.
+control sides and reorder individual buttons in the action grid. Tap EMOTE to open the eight-choice wheel grid.
 
 For installation, open the APK on an Android device and accept the OS installation
 prompt for that file source. With an authorized USB device, the SDK command is:
@@ -65,15 +65,26 @@ outside this build.
    return to the lobby; there is no host migration.
 
 Broadcast beacons use UDP 47777 every 500 ms; ENet uses UDP 47778. If broadcast is
-filtered, unicast gateway probing and a bounded scan cover 192.168.43.x,
-192.168.137.x and 172.20.10.x. The Android bridge also supplies the DHCP gateway
-and holds a foreground multicast lock. AP client isolation can still prevent
-phones from communicating; a game cannot override that router policy.
+filtered, gateway probing and a bounded /24 scan cover local-interface prefixes
+and common hotspot ranges (up to eight prefixes, eight hosts per half second).
+The Android bridge supplies the DHCP gateway and holds a foreground multicast
+lock. Client isolation still requires a different hotspot/router configuration.
 
-The manual field accepts an IPv4 address or a four-character code. Codes encode
-addresses in the three hotspot ranges above, plus 192.168.0.x and 192.168.1.x,
-with a checksum. They do **not** encode arbitrary IPv4 addresses or work across
-the internet. A four-character code cannot represent all 32-bit IPv4 addresses.
+The manual field accepts an IPv4 address, a legacy four-character code for five
+common /24 ranges, or an eight-character code for other IPv4 addresses. Codes
+contain a checksum and work without broadcast; they do not provide internet play.
+
+Use **Export logs** in the lobby or match HUD to save a timestamped text file.
+Android opens its sharing chooser; desktop saves to the displayed path. The report
+contains local addresses, discovery attempts, multicast status, FPS, RTT/jitter,
+snapshot-gap loss estimates and errors. Native-helper failures appear in a banner
+and do not intentionally stop offline gameplay. Android sharing is unverified on
+hardware. Inspect logs before sharing outside your testing group.
+
+Auto quality lowers a level after FPS stays below 55 for three seconds. Low,
+Medium and High selections are fixed overrides. All levels retain a 60 Hz
+simulation and a 60 FPS cap; Low disables shadows and reduces render resolution
+and particle count. No phone performance claim has been measured.
 
 ## Six modes
 
@@ -81,9 +92,9 @@ the internet. A four-character code cannot represent all 32-bit IPv4 addresses.
 | --- | --- |
 | Bomb Arena | Grab a colored bomb, throw it with F/THROW, or kick with GRAB. Classic, Sticky, Ice, Impact, Bouncy Confetti and Mega behave differently. Survive the shrinking platform. |
 | Hot Bomb | Touch another buddy to pass the bomb. A short transfer cooldown prevents instant ping-pong. Whoever holds it at expiry is eliminated. |
-| Chained Climb | Ascend the spiral platforms together. Server-side spring constraints pull adjacent buddies together. A fall resets the group. All surviving buddies must reach the top. |
+| Chained Climb | Ascend the spiral platforms together. Native rigid links and pin joints feed bounded impulses to authoritative movement. A fall resets the group. All surviving buddies must reach the top. |
 | Water Rush | Climb above the rising flood. Hold GRAB near the lower pump to lower water; the floaty station grants temporary buoyancy. |
-| Sneaky Saboteur | Crew hold GRAB at repair stations to finish 18 interactions. The secretly assigned saboteur creates a fake boom and slows nearby crew. Discuss aloud, then use the vote panel. A tied vote ejects nobody. |
+| Sneaky Saboteur | Crew complete timing, button-sequence and pump-tapping tasks for 18 repairs. The secretly assigned saboteur creates a fake boom and slows nearby crew. Discuss aloud, then use the vote panel. A tied vote ejects nobody. |
 | Team Capture | Alternating buddy numbers form two teams. Touch the opposing flag, return home while your own flag is present, and score three captures. Punching an opponent drops their carried flag. |
 
 Candy Island, Neon Factory and Pirate Pool use distinct procedural scenery,
@@ -102,9 +113,9 @@ climbing layout dressed in the selected arena's art.
 - Local reconciliation restores authoritative state and replays pending inputs.
   Remote interpolation adapts from approximately 85 to 150 ms with a maximum
   100 ms extrapolation. This smooths packet jitter; it cannot remove real latency.
-- Explosion events carry server ticks. Clock ping/pong smooths RTT and offset.
-  The current presentation plays received reliable effects immediately; exact
-  timestamp-scheduled explosion playback is not implemented.
+- Explosion events carry server ticks and presentation deadlines. Clock ping/pong
+  estimates RTT and offset. Effects queue against host-clock deadlines 200 ms ahead;
+  late packets play immediately and their lateness is logged.
 - Every network action checks server authority and resolves the sender's slot
   on the host. Reconnect tokens are not advertised in discovery beacons.
 - Local encrypted saves use a device-derived key and atomic file replacement.

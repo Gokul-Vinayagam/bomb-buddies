@@ -14,7 +14,7 @@ from net_sim import Proxy
 ROOT = Path(__file__).resolve().parents[1]
 
 
-async def match(godot, mode, ticks, stress):
+async def match(godot, mode, ticks, stress, room_code=False):
     proxies = []
     children = []
     logs = []
@@ -38,7 +38,16 @@ async def match(godot, mode, ticks, stress):
                     proxy = Proxy(port, ('127.0.0.1', 47778), seed=42 + index)
                     await proxy.start()
                     proxies.append(proxy)
-                await spawn(f'client-{index}', ['--join=127.0.0.1', f'--net-port={port}'])
+                address = '127.0.0.1'
+                if room_code:
+                    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+                    value = (127 << 24) | 1
+                    value = (value << 5) | ((value * 7 + 13) % len(alphabet))
+                    address = ''
+                    for _ in range(8):
+                        address = alphabet[value % len(alphabet)] + address
+                        value //= len(alphabet)
+                await spawn(f'client-{index}', [f'--join={address}', f'--net-port={port}'])
             await asyncio.wait_for(asyncio.gather(*(p.wait() for p in children)), ticks / 60 + 40)
             results = []
             for child, (role, log, handle) in zip(children, logs):
@@ -51,7 +60,7 @@ async def match(godot, mode, ticks, stress):
                 results.append(dict(zip(['mode', 'winner', 'tick', 'slot', 'snapshots'], map(int, found.groups()))))
             assert len({x['winner'] for x in results}) == 1, results
             assert len({x['slot'] for x in results}) == 6, results
-            report = {'mode': mode, 'stress': stress, 'results': results, 'udp_packets': sum(x.total for x in proxies), 'udp_dropped': sum(x.dropped for x in proxies)}
+            report = {'mode': mode, 'stress': stress, 'room_code_without_discovery': room_code, 'results': results, 'udp_packets': sum(x.total for x in proxies), 'udp_dropped': sum(x.dropped for x in proxies)}
             print(json.dumps(report), flush=True)
             return report
         finally:
@@ -73,10 +82,11 @@ async def main():
     p.add_argument('--ticks', type=int, default=5400)
     p.add_argument('--stress', action='store_true')
     p.add_argument('--output')
+    p.add_argument('--room-code', action='store_true')
     args = p.parse_args()
     reports = []
     for mode in map(int, args.modes.split(',')):
-        reports.append(await match(args.godot, mode, args.ticks, args.stress))
+        reports.append(await match(args.godot, mode, args.ticks, args.stress, args.room_code))
     if args.output:
         Path(args.output).write_text(json.dumps(reports, indent=2))
 

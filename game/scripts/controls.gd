@@ -12,6 +12,7 @@ var tip := Vector2.ZERO
 var emote_index := 0
 var action_buttons: Array[Button] = []
 var action_fingers: Dictionary = {}
+var action_grid: GridContainer
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 	add_child(stick)
 	stick.draw.connect(_draw_stick)
 	var actions := GridContainer.new()
+	action_grid = actions
 	actions.columns = 2
 	add_child(actions)
 	var labels: Array[String] = ["JUMP", "THROW", "GRAB / TASK", "EMOTE"]
@@ -42,6 +44,7 @@ func _ready() -> void:
 				Input.vibrate_handheld(15)
 		)
 		b.button_up.connect(func() -> void: held_buttons &= ~bits[i])
+	apply_layout(Profile.data.get("touch_order", [0, 1, 2, 3]))
 	if bool(Profile.data["left_handed"]):
 		move_child(actions, 0)
 
@@ -106,3 +109,13 @@ func sample() -> int:
 	if Input.is_physical_key_pressed(KEY_Q):
 		bits |= Motion.EMOTE_BIT
 	return Motion.pack(direction.limit_length(), bits)
+
+
+func apply_layout(order: Array) -> void:
+	var valid := order.size() == 4
+	for index: int in range(4):
+		valid = valid and order.count(index) == 1
+	if not valid:
+		return
+	for position_index: int in range(4):
+		action_grid.move_child(action_buttons[int(order[position_index])], position_index)

@@ -327,17 +327,7 @@ func step_hot_bomb() -> void:
 
 
 func step_rope() -> void:
-	for slot: int in range(players.size() - 1):
-		var left: Dictionary = players[slot]
-		var right: Dictionary = players[slot + 1]
-		var delta := Vector3(right["p"]) - Vector3(left["p"])
-		var length := delta.length()
-		if length > 3.8:
-			var pull := delta.normalized() * minf(1.2, (length - 3.8) * 0.12)
-			left["v"] = Vector3(left["v"]) + pull
-			right["v"] = Vector3(right["v"]) - pull
-			left["impulse"] = Vector3(left["impulse"]) + Vector3(pull.x, 0, pull.z)
-			right["impulse"] = Vector3(right["impulse"]) - Vector3(pull.x, 0, pull.z)
+	# Native PinJoint3D constraints are advanced by the authoritative RopeRig.
 	var minimum := INF
 	for p: Dictionary in players:
 		minimum = minf(minimum, Vector3(p["p"]).y)
@@ -405,15 +395,36 @@ func step_saboteur(inputs: Array[int]) -> void:
 						crew["ice"] = 300
 				vote_until = tick + 600
 				votes.clear()
-		elif inputs[slot] & Motion.GRAB_BIT and tick - int(p.get("task_at", -60)) >= 60:
+		else:
 			for station: int in range(3):
 				var target := Vector3(cos(station * TAU / 3) * 5, 0, sin(station * TAU / 3) * 5)
-				if pos.distance_to(target) < 2:
-					p["task_at"] = tick
+				if pos.distance_to(target) >= 2 or tasks[station] >= 6:
+					continue
+				if int(p.get("repair_station", -1)) != station:
+					p["repair_step"] = 0
+				p["repair_station"] = station
+				var old := int(p.get("repair_step", 0))
+				var progress := RepairTask.advance(
+					station, old, inputs[slot], int(p.get("repair_previous", 0)), tick
+				)
+				if progress >= RepairTask.GOALS[station]:
 					tasks[station] += 1
 					task_progress += 1
 					p["score"] = int(p["score"]) + 1
-					break
+					progress = 0
+				p["repair_step"] = progress
+				if progress != old or tick % 30 == 0:
+					events.append(
+						{
+							"kind": "repair",
+							"slot": slot,
+							"station": station,
+							"progress": progress,
+							"tick": tick
+						}
+					)
+				break
+		p["repair_previous"] = inputs[slot]
 
 
 func first_crew() -> int:

@@ -8,6 +8,7 @@ var lost := 0
 var received := 0
 var jitter_ms := 0.0
 var last_arrival := 0
+var clock_ready := false
 var offset_ms := 0.0
 var ping_ms := 0.0
 
@@ -63,4 +64,6 @@ func sync(sent_ms: int, server_ms: int) -> void:
 	var now := Time.get_ticks_msec()
 	var rtt := float(now - sent_ms)
 	ping_ms = rtt if ping_ms == 0 else lerpf(ping_ms, rtt, 0.15)
-	offset_ms = lerpf(offset_ms, server_ms + rtt * 0.5 - now, 0.15)
+	var estimate := server_ms + rtt * 0.5 - now
+	offset_ms = lerpf(offset_ms, estimate, 0.15) if clock_ready else estimate
+	clock_ready = true

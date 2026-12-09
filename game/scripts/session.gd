@@ -8,6 +8,7 @@ signal notice(text: String)
 signal host_lost
 signal roster_changed(count: int)
 
+var looks: Array = []
 var port := 47778
 var peer: ENetMultiplayerPeer
 var hosting := false
@@ -61,7 +62,8 @@ func host() -> Error:
 		"slot": 0,
 		"uuid": str(Profile.data["uuid"]),
 		"token": str(Profile.data["token"]),
-		"name": str(Profile.data["name"])
+		"name": str(Profile.data["name"]),
+		"look": BuddyAppearance.local()
 	}
 	if discovery != null:
 		discovery.hosting = true
@@ -82,12 +84,16 @@ func join(address: String) -> Error:
 
 func _connected() -> void:
 	register_guest.rpc_id(
-		1, str(Profile.data["uuid"]), str(Profile.data["token"]), str(Profile.data["name"])
+		1,
+		str(Profile.data["uuid"]),
+		str(Profile.data["token"]),
+		str(Profile.data["name"]),
+		BuddyAppearance.local()
 	)
 
 
 @rpc("any_peer", "call_remote", "reliable", 0)
-func register_guest(uuid: String, token: String, guest_name: String) -> void:
+func register_guest(uuid: String, token: String, guest_name: String, look: Dictionary = {}) -> void:
 	if not hosting or uuid.length() != 32 or token.length() != 64:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -120,13 +126,25 @@ func register_guest(uuid: String, token: String, guest_name: String) -> void:
 	if slot < 0:
 		refused.rpc_id(sender, "Room full. Six buddies maximum.")
 		return
-	members[sender] = {"slot": slot, "uuid": uuid, "token": token, "name": guest_name.left(24)}
+	members[sender] = {
+		"slot": slot,
+		"uuid": uuid,
+		"token": token,
+		"name": guest_name.left(24),
+		"look": BuddyAppearance.sanitize(look)
+	}
 	welcome.rpc_id(sender, slot)
 	roster_changed.emit(members.size())
 	refresh_beacon()
 	if active:
 		begin_round.rpc_id(
-			sender, chosen_mode, chosen_arena, slot, slot == sim.saboteur, sim.players.size()
+			sender,
+			chosen_mode,
+			chosen_arena,
+			slot,
+			slot == sim.saboteur,
+			sim.players.size(),
+			appearances()
 		)
 
 
@@ -149,14 +167,23 @@ func start_match(mode: int, arena: int, state: MatchSim) -> void:
 	for id: int in members:
 		if id != 1:
 			var slot: int = members[id]["slot"]
-			begin_round.rpc_id(id, mode, arena, slot, slot == sim.saboteur, sim.players.size())
+			begin_round.rpc_id(
+				id, mode, arena, slot, slot == sim.saboteur, sim.players.size(), appearances()
+			)
 	refresh_beacon()
 
 
 @rpc("authority", "call_remote", "reliable", 0)
-func begin_round(mode: int, arena: int, slot: int, role: bool, count: int) -> void:
+func begin_round(
+	mode: int, arena: int, slot: int, role: bool, count: int, cosmetics: Array = []
+) -> void:
 	active = true
+	looks = cosmetics.slice(0, 6)
+	var previous := snapshots
 	snapshots = SnapshotBuffer.new()
+	snapshots.offset_ms = previous.offset_ms
+	snapshots.clock_ready = previous.clock_ready
+	snapshots.ping_ms = previous.ping_ms
 	round_started.emit(mode, arena, slot, role, count)
 
 
@@ -247,7 +274,10 @@ func _process(delta: float) -> void:
 		return
 	ping_clock += delta
 	connect_elapsed += delta
-	if ping_clock > 1 and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+	if (
+		ping_clock > (1.0 if snapshots.clock_ready else 0.1)
+		and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	):
 		ping_clock = 0
 		ping.rpc_id(1, Time.get_ticks_msec())
 	if connect_elapsed > 8 and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -274,6 +304,7 @@ func refresh_beacon() -> void:
 		discovery.room = {
 			"game": "BB1",
 			"name": str(Profile.data["name"]),
+			"look": BuddyAppearance.local(),
 			"mode": chosen_mode,
 			"count": members.size(),
 			"active": active
@@ -309,3 +340,12 @@ func select_emote(index: int) -> void:
 		var slot: int = members[multiplayer.get_remote_sender_id()]["slot"]
 		sim.players[slot]["emote"] = index
 		sim.players[slot]["emote_until"] = sim.tick + 180
+
+
+func appearances() -> Array:
+	var result: Array = []
+	for slot: int in range(6):
+		result.append({"hat": slot % 4, "color": slot, "face": slot % 3})
+	for member: Dictionary in members.values():
+		result[int(member["slot"])] = BuddyAppearance.sanitize(member.get("look", {}))
+	return result

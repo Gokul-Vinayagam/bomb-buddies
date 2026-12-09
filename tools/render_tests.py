@@ -2,6 +2,7 @@
 """Capture actual Godot layouts/gameplay. Use an existing X11 display or local Xvfb."""
 import argparse
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -30,6 +31,8 @@ try:
         print(output)
         assert result.returncode==0,output
         assert 'ERROR:' not in output,output
+        warnings = re.sub(r'WARNING: Could not set V-Sync mode[^\n]*', '', output)
+        assert 'WARNING:' not in warnings, output
 finally:
     if server:
         server.terminate();server.wait()

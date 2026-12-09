@@ -52,6 +52,7 @@ func play_sound(kind: String, pos: Vector3) -> void:
 	var voice := voices[voice_index % voices.size()]
 	voice_index += 1
 	voice.position = pos
+	voice.stop()
 	voice.stream = sounds.get(kind, sounds["pop"])
 	voice.volume_db = linear_to_db(
 		maxf(0.001, float(Profile.data["sfx"]) * float(Profile.data["master"]))
@@ -69,9 +70,20 @@ func _process(delta: float) -> void:
 	var key := "note_%d_%d" % [arena, note % notes.size()]
 	if not sounds.has(key):
 		sounds[key] = synth("note", frequency)
+	music.stop()
 	music.stream = sounds[key]
 	music.volume_db = linear_to_db(
 		maxf(0.001, float(Profile.data["music"]) * float(Profile.data["master"]) * 0.22)
 	)
 	music.play()
 	note += 1
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(music):
+		music.stop()
+		music.stream = null
+	for voice: AudioStreamPlayer3D in voices:
+		voice.stop()
+		voice.stream = null
+	sounds.clear()

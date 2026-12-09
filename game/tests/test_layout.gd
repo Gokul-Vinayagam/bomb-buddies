@@ -24,7 +24,7 @@ func run() -> void:
 		Vector2i(1024, 768)
 	]:
 		root.size = size
-		for screen: String in ["lobby", "settings", "customize", "game"]:
+		for screen: String in ["lobby", "settings", "customize", "game", "touch", "warning"]:
 			match screen:
 				"lobby":
 					menu.lobby()
@@ -32,6 +32,13 @@ func run() -> void:
 					menu.settings()
 				"customize":
 					menu.customize()
+				"touch":
+					menu.touch_settings()
+				"warning":
+					menu.lobby()
+					menu.show_issue(
+						"Android multicast lock unavailable. Use a room code or local IP."
+					)
 				"game":
 					menu.match_hud(0)
 					menu.content.add_child(PartyControls.new())
@@ -50,7 +57,7 @@ func run() -> void:
 			printerr(failure)
 		get_tree().quit(1)
 	else:
-		print("PASS 20 layouts: five aspect ratios × four screens; bounds and sibling overlap")
+		print("PASS 30 layouts: five aspect ratios × six screens; bounds and sibling overlap")
 		get_tree().quit()
 
 

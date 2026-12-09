@@ -17,7 +17,7 @@ func record(players: Array[Dictionary]) -> void:
 
 
 func start() -> void:
-	cursor = 0
+	cursor = maxi(0, frames.size() - 48)
 	playing = frames.size() > 1
 
 

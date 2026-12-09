@@ -42,4 +42,11 @@ static func input(sim: MatchSim, slot: int) -> int:
 		buttons |= Motion.THROW_BIT
 	if sim.tick % 30 == slot * 3 or sim.mode == 4:
 		buttons |= Motion.GRAB_BIT
+	if sim.mode == 4 and slot != sim.saboteur:
+		buttons = 0
+		var station := slot % 3
+		if sim.tick % 2 == 0:
+			buttons = Motion.GRAB_BIT
+			if station == 1:
+				buttons = RepairTask.SEQUENCE[mini(int(p.get("repair_step", 0)), 3)]
 	return Motion.pack(axis, buttons)

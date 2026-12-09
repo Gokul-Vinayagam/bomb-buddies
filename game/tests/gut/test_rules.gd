@@ -75,9 +75,9 @@ func test_replay_is_bounded() -> void:
 	assert_eq(replay.frames.size(), PartyReplay.CAPACITY)
 
 
-func test_room_codes_reject_unsupported_networks() -> void:
+func test_room_codes_cover_private_networks() -> void:
 	assert_eq(RoomCode.decode(RoomCode.encode("192.168.43.42")), "192.168.43.42")
-	assert_eq(RoomCode.encode("10.55.6.7"), "")
+	assert_eq(RoomCode.decode(RoomCode.encode("10.55.6.7")), "10.55.6.7")
 	assert_eq(RoomCode.decode("OOPS"), "")
 
 

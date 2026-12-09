@@ -20,6 +20,7 @@ const HINTS: Array[String] = [
 	"Steal their flag. Bring it home. First to three!"
 ]
 var shell: MarginContainer
+var error_banner: Label
 var content: VBoxContainer
 var mode_select: OptionButton
 var arena_select: OptionButton
@@ -58,7 +59,18 @@ func _ready() -> void:
 		shell.add_theme_constant_override("margin_" + side, 24)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 14)
-	shell.add_child(content)
+	var stack := VBoxContainer.new()
+	shell.add_child(stack)
+	error_banner = label_at(stack, "", 14)
+	error_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	error_banner.hide()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(content)
+	var diagnostic := DiagnosticsService.instance()
+	if diagnostic != null:
+		diagnostic.issue_changed.connect(show_issue)
+		if not diagnostic.latest_issue.is_empty():
+			show_issue(diagnostic.latest_issue)
 	get_viewport().size_changed.connect(_safe_area)
 	_safe_area()
 	lobby()
@@ -130,6 +142,7 @@ func lobby(note: String = "") -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color", Palette.YELLOW)
 	button_at(heading, "My buddy", customize).size_flags_horizontal = Control.SIZE_SHRINK_END
+	button_at(heading, "Export logs", export_logs).size_flags_horizontal = Control.SIZE_SHRINK_END
 	button_at(heading, "Settings", settings).size_flags_horizontal = Control.SIZE_SHRINK_END
 	label_at(content, "SMALL BUDDIES. BIG BOOMS.", 18)
 	spacer(content)
@@ -244,6 +257,7 @@ func settings() -> void:
 			Profile.data["left_handed"] = value
 			Profile.save()
 	)
+	button_at(content, "Reposition touch buttons", touch_settings)
 	spacer(content)
 	button_at(content, "BACK TO PARTY", lobby)
 
@@ -282,6 +296,16 @@ func customize() -> void:
 					Profile.data["hat"] = index
 				Profile.save()
 		)
+	var faces := HBoxContainer.new()
+	content.add_child(faces)
+	for index: int in range(3):
+		button_at(
+			faces,
+			["Bright eyes", "Cheeky", "Sleepy"][index],
+			func() -> void:
+				Profile.data["face"] = index
+				Profile.save()
+		)
 	label_at(content, "New hats cost 50 coins. Your first daily gift is already in!", 18)
 	spacer(content)
 	button_at(
@@ -304,6 +328,7 @@ func match_hud(mode: int) -> void:
 	hud = label_at(top, MODES[mode], 24)
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	timer_label = label_at(top, "90", 28)
+	button_at(top, "Export logs", export_logs).size_flags_horizontal = Control.SIZE_SHRINK_END
 	button_at(top, "LEAVE", func() -> void: leave_requested.emit()).size_flags_horizontal = (
 		Control.SIZE_SHRINK_END
 	)
@@ -371,3 +396,67 @@ func emote_menu(callback: Callable) -> void:
 					callback.call(index)
 					center.queue_free()
 			)
+
+
+func show_issue(text: String) -> void:
+	error_banner.text = text
+	error_banner.show()
+
+
+func export_logs() -> void:
+	var service := DiagnosticsService.instance()
+	if service == null:
+		show_issue("Diagnostics service is unavailable.")
+		return
+	var path := service.export_logs()
+	if not path.is_empty():
+		show_issue(
+			(
+				"Logs saved. "
+				+ (
+					"Choose an app to share them."
+					if OS.get_name() == "Android" and service.latest_issue.is_empty()
+					else path
+				)
+			)
+		)
+
+
+func touch_settings(selected: int = -1) -> void:
+	clear()
+	label_at(content, "TOUCH BUTTON POSITIONS", 32)
+	label_at(content, "Tap a button, then its destination to swap positions.", 18)
+	label_at(content, "The preview uses the same action grid as the game.", 18)
+	var order: Array = Profile.data.get("touch_order", [0, 1, 2, 3]).duplicate()
+	var center := CenterContainer.new()
+	content.add_child(center)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	center.add_child(grid)
+	for position_index: int in range(4):
+		var title: String = ["JUMP", "THROW", "GRAB / TASK", "EMOTE"][int(order[position_index])]
+		var position_button := button_at(
+			grid,
+			("SELECTED: " if selected == position_index else "") + title,
+			func() -> void:
+				if selected < 0:
+					touch_settings(position_index)
+				else:
+					var old: int = order[selected]
+					order[selected] = order[position_index]
+					order[position_index] = old
+					Profile.data["touch_order"] = order
+					Profile.save()
+					touch_settings()
+		)
+		position_button.custom_minimum_size = Vector2(220, 80)
+	spacer(content)
+	button_at(
+		content,
+		"Reset positions",
+		func() -> void:
+			Profile.data["touch_order"] = [0, 1, 2, 3]
+			Profile.save()
+			touch_settings()
+	)
+	button_at(content, "BACK", settings)
