@@ -20,6 +20,11 @@ var vote_until := 0
 var votes: Dictionary = {}
 var flags: Array[int] = [-1, -1]
 var next_bomb_id := 1
+var human_slots: Array[int] = [0]
+var tag_cooldown := 0
+var checkpoint := 0.0
+var tasks: Array[int] = [0, 0, 0]
+var bot_targets: Dictionary = {}
 
 
 func setup(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
@@ -78,19 +83,37 @@ func step(inputs: Array[int]) -> void:
 		if Vector3(p["p"]).y < -8:
 			eliminate(slot)
 	step_bombs(surfaces)
+	step_mode(inputs)
 	if mode == 0:
 		if tick % 180 == 0 and bombs.size() < 18:
 			spawn_bomb(Vector3(sin(tick) * 6, 4, cos(tick * 0.7) * 6), tick / 180 % 6)
 		if tick > 180 and alive_count() <= 1:
 			finish(best_player())
 	if tick >= duration and not over:
-		finish(best_player())
+		if mode == 2:
+			finish(-1)
+		elif mode == 4:
+			finish(saboteur)
+		elif mode == 5:
+			finish(-1 if scores[0] == scores[1] else (0 if scores[0] > scores[1] else 1))
+		else:
+			finish(best_player())
 
 
 func eliminate(slot: int) -> void:
 	if not bool(players[slot]["alive"]):
 		return
+	if mode == 2:
+		for buddy: Dictionary in players:
+			buddy["p"] = ArenaMap.spawn(int(buddy["id"])) + Vector3.UP * checkpoint
+			buddy["v"] = Vector3.ZERO
+		return
 	players[slot]["alive"] = false
+	if mode == 5:
+		players[slot]["respawn"] = tick + 120
+		for team: int in range(2):
+			if flags[team] == slot:
+				flags[team] = -1
 	events.append({"kind": "eliminated", "slot": slot, "p": players[slot]["p"], "tick": tick})
 
 
@@ -110,7 +133,7 @@ func best_player() -> int:
 func finish(slot: int) -> void:
 	over = true
 	winner = slot
-	events.append({"kind": "end", "slot": slot, "tick": tick})
+	events.append({"kind": "end", "slot": slot, "tick": tick, "saboteur": saboteur})
 
 
 func alive_count() -> int:
@@ -258,3 +281,163 @@ func explode(bomb: Dictionary) -> void:
 				p["ice"] = 180
 			if delta.length() < 1.0 and int(bomb["type"]) in [0, 3, 5]:
 				eliminate(int(p["id"]))
+
+
+func step_mode(inputs: Array[int]) -> void:
+	match mode:
+		1:
+			step_hot_bomb()
+		2:
+			step_rope()
+		3:
+			step_water(inputs)
+		4:
+			step_saboteur(inputs)
+		5:
+			step_capture()
+
+
+func step_hot_bomb() -> void:
+	tag_cooldown = maxi(0, tag_cooldown - 1)
+	if not bool(players[carrier]["alive"]):
+		carrier = maxi(0, best_player())
+	fuse -= 1
+	if tag_cooldown == 0:
+		for p: Dictionary in players:
+			var slot := int(p["id"])
+			if (
+				slot != carrier
+				and bool(p["alive"])
+				and Vector3(p["p"]).distance_to(players[carrier]["p"]) < 1.25
+			):
+				carrier = slot
+				tag_cooldown = 45
+				events.append({"kind": "tag", "slot": slot, "tick": tick})
+				break
+	if fuse <= 0:
+		events.append({"kind": "boom", "p": players[carrier]["p"], "type": 5, "tick": tick})
+		eliminate(carrier)
+		carrier = maxi(0, best_player())
+		fuse = 600
+	if alive_count() <= 1:
+		finish(best_player())
+
+
+func step_rope() -> void:
+	for slot: int in range(players.size() - 1):
+		var left: Dictionary = players[slot]
+		var right: Dictionary = players[slot + 1]
+		var delta := Vector3(right["p"]) - Vector3(left["p"])
+		var length := delta.length()
+		if length > 3.8:
+			var pull := delta.normalized() * minf(1.2, (length - 3.8) * 0.12)
+			left["v"] = Vector3(left["v"]) + pull
+			right["v"] = Vector3(right["v"]) - pull
+			left["impulse"] = Vector3(left["impulse"]) + Vector3(pull.x, 0, pull.z)
+			right["impulse"] = Vector3(right["impulse"]) - Vector3(pull.x, 0, pull.z)
+	var minimum := INF
+	for p: Dictionary in players:
+		minimum = minf(minimum, Vector3(p["p"]).y)
+	if minimum > 26.0:
+		finish(0)
+
+
+func step_water(inputs: Array[int]) -> void:
+	water += 0.0038
+	for p: Dictionary in players:
+		if not bool(p["alive"]):
+			continue
+		var pos: Vector3 = p["p"]
+		var slot := int(p["id"])
+		var pump := Vector3(3.5, 0.75, 0)
+		if pos.distance_to(pump) < 2 and inputs[slot] & Motion.GRAB_BIT:
+			water -= 0.009
+		if pos.distance_to(Vector3(0, 1.9, 3.5)) < 1 and not bool(p.get("float_used", false)):
+			p["float_until"] = tick + 300
+			p["float_used"] = true
+		if pos.y < water:
+			if int(p.get("float_until", 0)) > tick:
+				p["v"] = Vector3(p["v"]) * 0.92 + Vector3.UP * 0.5
+			else:
+				eliminate(slot)
+		p["score"] = maxi(int(p["score"]), roundi(pos.y * 10))
+	if alive_count() <= 1 or Vector3(players[maxi(0, best_player())]["p"]).y > 26:
+		finish(best_player())
+
+
+func step_saboteur(inputs: Array[int]) -> void:
+	if vote_until > 0:
+		if tick >= vote_until:
+			var totals: Array[int] = [0, 0, 0, 0, 0, 0]
+			for choice: int in votes.values():
+				totals[choice] += 1
+			var maximum: int = totals.max()
+			if maximum > 0 and totals.count(maximum) == 1:
+				eliminate(totals.find(maximum))
+			votes.clear()
+			vote_until = 0
+		elif tick % 60 == 0:
+			for p: Dictionary in players:
+				var slot := int(p["id"])
+				if slot not in human_slots and bool(p["alive"]) and not votes.has(slot):
+					votes[slot] = (slot + tick / 60) % players.size()
+		return
+	if not bool(players[saboteur]["alive"]) or task_progress >= 18:
+		finish(first_crew())
+		return
+	if alive_count() <= 2:
+		finish(saboteur)
+		return
+	for p: Dictionary in players:
+		if not bool(p["alive"]):
+			continue
+		var slot := int(p["id"])
+		var pos: Vector3 = p["p"]
+		if slot == saboteur:
+			if inputs[slot] & Motion.GRAB_BIT and tick - int(p.get("sabotage_at", -600)) > 600:
+				p["sabotage_at"] = tick
+				events.append({"kind": "boom", "p": pos, "type": 4, "tick": tick})
+				for crew: Dictionary in players:
+					if int(crew["id"]) != saboteur and Vector3(crew["p"]).distance_to(pos) < 4:
+						crew["ice"] = 300
+				vote_until = tick + 600
+				votes.clear()
+		elif inputs[slot] & Motion.GRAB_BIT and tick - int(p.get("task_at", -60)) >= 60:
+			for station: int in range(3):
+				var target := Vector3(cos(station * TAU / 3) * 5, 0, sin(station * TAU / 3) * 5)
+				if pos.distance_to(target) < 2:
+					p["task_at"] = tick
+					tasks[station] += 1
+					task_progress += 1
+					p["score"] = int(p["score"]) + 1
+					break
+
+
+func first_crew() -> int:
+	for p: Dictionary in players:
+		if int(p["id"]) != saboteur and bool(p["alive"]):
+			return int(p["id"])
+	return -1
+
+
+func step_capture() -> void:
+	for p: Dictionary in players:
+		var slot := int(p["id"])
+		var team := slot % 2
+		var home := Vector3(-7.5 if team == 0 else 7.5, 0, 0)
+		if not bool(p["alive"]):
+			if tick >= int(p.get("respawn", tick + 120)):
+				p["alive"] = true
+				p["p"] = home
+				p["v"] = Vector3.ZERO
+			continue
+		var pos: Vector3 = p["p"]
+		if flags[1 - team] == -1 and pos.distance_to(-home) < 1.5:
+			flags[1 - team] = slot
+		if flags[1 - team] == slot and flags[team] == -1 and pos.distance_to(home) < 1.5:
+			scores[team] += 1
+			flags[1 - team] = -1
+			events.append({"kind": "capture", "slot": slot, "tick": tick})
+			if scores[team] >= 3:
+				finish(team)
+				return

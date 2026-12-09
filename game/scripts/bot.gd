@@ -7,9 +7,12 @@ static func input(sim: MatchSim, slot: int) -> int:
 	var pos: Vector3 = p["p"]
 	var target := Vector3.ZERO
 	if sim.mode in [2, 3]:
-		var next := clampi(int(pos.y / 1.15) + 1, 0, 23)
+		var next := int(sim.bot_targets.get(slot, 0))
+		if bool(p["ground"]) and pos.y >= next * 1.15 + 0.65:
+			next = mini(next + 1, 23)
+			sim.bot_targets[slot] = next
 		var angle := next * PI / 2.0
-		target = Vector3(cos(angle) * 3.5, next * 1.15, sin(angle) * 3.5)
+		target = Vector3(cos(angle) * 3.5, next * 1.15 + 0.75, sin(angle) * 3.5)
 	else:
 		var nearest := INF
 		for other: Dictionary in sim.players:
@@ -37,6 +40,6 @@ static func input(sim: MatchSim, slot: int) -> int:
 		buttons |= Motion.JUMP_BIT
 	if sim.tick % 90 == slot * 7:
 		buttons |= Motion.THROW_BIT
-	if sim.tick % 30 == slot * 3:
+	if sim.tick % 30 == slot * 3 or sim.mode == 4:
 		buttons |= Motion.GRAB_BIT
 	return Motion.pack(axis, buttons)

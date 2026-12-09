@@ -4,6 +4,7 @@ extends CanvasLayer
 signal play_requested(mode: int, arena: int, bots: bool)
 signal host_requested
 signal join_requested(address: String)
+signal vote_requested(target: int)
 signal leave_requested
 
 const MODES: Array[String] = [
@@ -295,3 +296,28 @@ func results(text: String, won: bool) -> void:
 	label_at(content, "+%d XP  ·  +%d coins" % [100 if won else 40, 30 if won else 10], 22)
 	button_at(content, "BACK TO LOBBY", func() -> void: leave_requested.emit())
 	spacer(content)
+
+
+func show_vote() -> void:
+	var panel := VBoxContainer.new()
+	panel.name = "Voting"
+	label_at(panel, "WHO CAUSED THAT BOOM? · Vote once", 18)
+	var row := HBoxContainer.new()
+	panel.add_child(row)
+	for slot: int in range(6):
+		button_at(
+			row,
+			"Buddy " + Palette.MARKERS[slot],
+			func() -> void:
+				vote_requested.emit(slot)
+				panel.hide()
+		)
+	content.add_child(panel)
+	content.move_child(panel, 3)
+
+
+func hide_vote() -> void:
+	var panel := content.get_node_or_null("Voting")
+	if panel != null:
+		content.remove_child(panel)
+		panel.queue_free()

@@ -12,6 +12,8 @@ var follow_height := 0.0
 var bomb_views: Array[MeshInstance3D] = []
 var explosions: Array[ExplosionView] = []
 var effect_index := 0
+var rope_segments: Array[MeshInstance3D] = []
+var objectives: Array[MeshInstance3D] = []
 
 
 func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
@@ -77,6 +79,18 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 		var effect := ExplosionView.new()
 		add_child(effect)
 		explosions.append(effect)
+	if chosen_mode == 2:
+		for index: int in range(count - 1):
+			rope_segments.append(box(Vector3.ZERO, Vector3.ONE, Palette.YELLOW))
+	if chosen_mode in [3, 4, 5]:
+		var total := 2 if chosen_mode == 5 else 3
+		for index: int in range(total):
+			var pos := Vector3(cos(index * TAU / 3) * 5, 0.6, sin(index * TAU / 3) * 5)
+			if chosen_mode == 5:
+				pos = Vector3(-7.5 if index == 0 else 7.5, 1, 0)
+			elif chosen_mode == 3:
+				pos = Vector3(3.5, 1.0, 0) if index == 0 else Vector3(0, 2.2, 3.5)
+			objectives.append(box(pos, Vector3(0.7, 1.5, 0.7), Palette.PLAYERS[index]))
 	decorations()
 
 
@@ -127,6 +141,32 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 		var state: Dictionary = sim.players[index]
 		buddies[index].position = state["p"]
 		buddies[index].animate(delta, state["v"], bool(state["alive"]), state["facing"])
+	for index: int in range(rope_segments.size()):
+		var from := Vector3(sim.players[index]["p"]) + Vector3.UP * 0.8
+		var to := Vector3(sim.players[index + 1]["p"]) + Vector3.UP * 0.8
+		var rope := rope_segments[index]
+		rope.position = (from + to) * 0.5
+		if from.distance_to(to) > 0.01:
+			rope.look_at(
+				to,
+				(
+					Vector3.FORWARD
+					if absf((to - from).normalized().dot(Vector3.UP)) > 0.99
+					else Vector3.UP
+				)
+			)
+		rope.scale = Vector3(0.07, 0.07, maxf(0.01, from.distance_to(to)))
+	if sim.mode == 5:
+		for team: int in range(2):
+			objectives[team].position = (
+				Vector3(sim.players[sim.flags[team]]["p"]) + Vector3.UP * 2
+				if sim.flags[team] >= 0
+				else Vector3(-7.5 if team == 0 else 7.5, 1, 0)
+			)
+	for index: int in range(buddies.size()):
+		buddies[index].nameplate.text = (
+			"HOT!" if sim.mode == 1 and sim.carrier == index else Palette.MARKERS[index]
+		)
 	for index: int in range(bomb_views.size()):
 		var node := bomb_views[index]
 		node.visible = index < sim.bombs.size()

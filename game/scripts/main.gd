@@ -21,6 +21,7 @@ var is_saboteur := false
 var notices: Array[Dictionary] = []
 var visual_error := Vector3.ZERO
 var audio: PartyAudio
+var vote_visible := false
 
 
 func _ready() -> void:
@@ -40,6 +41,13 @@ func _ready() -> void:
 	add_child(menu)
 	menu.play_requested.connect(start_local)
 	menu.leave_requested.connect(leave)
+	menu.vote_requested.connect(
+		func(target: int) -> void:
+			if session.peer != null and not session.hosting:
+				session.cast_vote.rpc_id(1, target)
+			elif sim.vote_until > sim.tick:
+				sim.votes[local_slot] = target
+	)
 	menu.host_requested.connect(host_room)
 	menu.join_requested.connect(join_room)
 	session = PartySession.new()
@@ -118,6 +126,9 @@ func start_local(mode: int, arena: int, bots: bool) -> void:
 	create_match(mode, arena, 0)
 	is_saboteur = sim.saboteur == 0
 	if session.hosting:
+		sim.human_slots.clear()
+		for member: Dictionary in session.members.values():
+			sim.human_slots.append(int(member["slot"]))
 		session.start_match(mode, arena, sim)
 
 
@@ -213,13 +224,13 @@ func receive_snapshot(bytes: PackedByteArray) -> void:
 	sim.scores.assign(frame["scores"])
 	if bool(frame["over"]):
 		sim.winner = int(frame["winner"])
-		finish_match()
 
 
 func on_event(event: Dictionary) -> void:
 	if str(event.get("kind", "")) == "end" and session.peer != null and not session.hosting:
 		if running:
 			sim.winner = int(event["slot"])
+			sim.saboteur = int(event.get("saboteur", -1))
 			finish_match()
 	else:
 		if running and DisplayServer.get_name() != "headless":
@@ -234,7 +245,17 @@ func finish_match() -> void:
 	if not running:
 		return
 	running = false
-	var won := sim.winner == local_slot or (sim.mode == 2 and sim.winner >= 0)
+	var won := sim.winner == local_slot
+	if sim.mode == 2:
+		won = sim.winner >= 0
+	elif sim.mode == 5:
+		won = sim.winner == local_slot % 2
+	elif sim.mode == 4:
+		won = (
+			(sim.winner == local_slot)
+			if is_saboteur
+			else (sim.winner != sim.saboteur and sim.winner >= 0)
+		)
 	if not auto_test:
 		Profile.reward(won)
 	menu.results(
@@ -284,6 +305,31 @@ func _process(delta: float) -> void:
 		world.render(sim, delta, local_slot)
 		world.buddies[local_slot].position += visual_error
 	visual_error *= exp(-delta * 18)
+	if sim.mode == 1:
+		menu.message.text = (
+			"HOT BOMB: Buddy %s · %ds until BOOM"
+			% [Palette.MARKERS[sim.carrier], (sim.fuse + 59) / 60]
+		)
+	elif sim.mode == 4:
+		menu.message.text = (
+			(
+				"SECRET: You are the saboteur. GRAB plants a fake bomb."
+				if is_saboteur
+				else "CREW: Hold GRAB at the three repair stations."
+			)
+			+ " · Repairs %d/18" % sim.task_progress
+		)
+		if sim.vote_until > sim.tick and not vote_visible:
+			vote_visible = true
+			menu.show_vote()
+		elif sim.vote_until == 0 and vote_visible:
+			vote_visible = false
+			menu.hide_vote()
+	elif sim.mode == 5:
+		menu.message.text = (
+			"BLUE %d : %d ORANGE · Your team: %s"
+			% [sim.scores[0], sim.scores[1], "BLUE" if local_slot % 2 == 0 else "ORANGE"]
+		)
 	menu.timer_label.text = "%02d" % maxi(0, (sim.duration - sim.tick) / 60)
 	var net := session.snapshots
 	menu.debug_label.text = (
