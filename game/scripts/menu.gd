@@ -31,6 +31,7 @@ var hud: Label
 var timer_label: Label
 var debug_label: Label
 var message: Label
+var backdrop: TextureRect
 var gameplay := false
 var is_host := false
 var mode_index := 0
@@ -38,6 +39,17 @@ var arena_index := 0
 
 
 func _ready() -> void:
+	backdrop = TextureRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Palette.NAVY, Palette.PANEL])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2.ZERO
+	texture.fill_to = Vector2.ONE
+	backdrop.texture = texture
+	add_child(backdrop)
 	shell = MarginContainer.new()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shell.theme = Palette.make_theme()
@@ -69,6 +81,7 @@ func clear() -> void:
 		content.remove_child(child)
 		child.queue_free()
 	gameplay = false
+	backdrop.show()
 	room_list = null
 	status = null
 
@@ -77,6 +90,12 @@ func label_at(parent: Node, text: String, size: int = 22) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", size)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Palette.NAVY
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	label.add_theme_stylebox_override("normal", style)
 	parent.add_child(label)
 	return label
 
@@ -110,8 +129,8 @@ func lobby(note: String = "") -> void:
 	var title := label_at(heading, "BOMB BUDDIES", 42)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color", Palette.YELLOW)
-	button_at(heading, "My buddy", customize)
-	button_at(heading, "Settings", settings)
+	button_at(heading, "My buddy", customize).size_flags_horizontal = Control.SIZE_SHRINK_END
+	button_at(heading, "Settings", settings).size_flags_horizontal = Control.SIZE_SHRINK_END
 	label_at(content, "SMALL BUDDIES. BIG BOOMS.", 18)
 	spacer(content)
 	var columns := HBoxContainer.new()
@@ -159,7 +178,7 @@ func lobby(note: String = "") -> void:
 	var join_row := HBoxContainer.new()
 	right.add_child(join_row)
 	var address := LineEdit.new()
-	address.placeholder_text = "Room code or IP (fallback)"
+	address.placeholder_text = "Code or local IP"
 	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	address.max_length = 45
 	join_row.add_child(address)
@@ -168,6 +187,8 @@ func lobby(note: String = "") -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spacer(content)
 	label_at(content, "OFFLINE PARTY  /  4–6 buddies  /  No account needed", 16)
+	content.modulate.a = 0
+	create_tween().tween_property(content, "modulate:a", 1.0, 0.2)
 
 
 func update_rooms(rooms: Dictionary) -> void:
@@ -244,7 +265,7 @@ func customize() -> void:
 				Profile.data["color"] = index
 				Profile.save()
 		)
-		color_button.add_theme_color_override("font_color", Palette.PLAYERS[index])
+		color_button.add_theme_color_override("font_color", Palette.WHITE)
 	var hats := HBoxContainer.new()
 	content.add_child(hats)
 	for index: int in range(4):
@@ -277,6 +298,7 @@ func customize() -> void:
 func match_hud(mode: int) -> void:
 	clear()
 	gameplay = true
+	backdrop.hide()
 	var top := HBoxContainer.new()
 	content.add_child(top)
 	hud = label_at(top, MODES[mode], 24)
@@ -290,6 +312,7 @@ func match_hud(mode: int) -> void:
 
 func results(text: String, won: bool) -> void:
 	clear()
+	backdrop.hide()
 	spacer(content)
 	label_at(content, "PARTY COMPLETE!" if won else "WHAT A BLAST!", 42)
 	label_at(content, text, 26)

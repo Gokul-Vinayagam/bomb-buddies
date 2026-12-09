@@ -25,6 +25,10 @@ static func make_theme() -> Theme:
 	theme.set_color("font_hover_color", "Button", WHITE)
 	theme.set_color("font_pressed_color", "Button", NAVY)
 	theme.set_color("font_color", "LineEdit", WHITE)
+	theme.set_color("font_placeholder_color", "LineEdit", MUTED)
+	theme.set_color("font_color", "OptionButton", WHITE)
+	theme.set_color("font_hover_color", "OptionButton", WHITE)
+	theme.set_color("font_pressed_color", "OptionButton", NAVY)
 	for style_name: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = TEAL if style_name == "pressed" else PANEL

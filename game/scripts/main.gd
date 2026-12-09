@@ -22,6 +22,9 @@ var notices: Array[Dictionary] = []
 var visual_error := Vector3.ZERO
 var audio: PartyAudio
 var vote_visible := false
+var replay := PartyReplay.new()
+var podium := false
+var podium_clock := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +40,8 @@ func _ready() -> void:
 			test_mode = int(arg.trim_prefix("--mode="))
 		if arg.begins_with("--arena="):
 			test_arena = int(arg.trim_prefix("--arena="))
+	if not auto_test:
+		DeviceQuality.apply(get_viewport())
 	menu = MenuUI.new()
 	add_child(menu)
 	menu.play_requested.connect(start_local)
@@ -139,6 +144,9 @@ func start_remote(mode: int, arena: int, slot: int, role: bool) -> void:
 
 func create_match(mode: int, arena: int, slot: int) -> void:
 	local_slot = slot
+	podium = false
+	replay = PartyReplay.new()
+	vote_visible = false
 	sequence = 0
 	pending.clear()
 	sim = MatchSim.new()
@@ -163,6 +171,8 @@ func create_match(mode: int, arena: int, slot: int) -> void:
 func _physics_process(_delta: float) -> void:
 	if not running:
 		return
+	if sim.tick % 3 == 0 and not auto_test:
+		replay.record(sim.players)
 	var bits := BuddyBot.input(sim, local_slot) if auto_test else controls.sample()
 	if session.peer != null and not session.hosting:
 		sequence += 1
@@ -245,6 +255,10 @@ func finish_match() -> void:
 	if not running:
 		return
 	running = false
+	if not auto_test:
+		replay.start()
+		podium = true
+		podium_clock = 0
 	var won := sim.winner == local_slot
 	if sim.mode == 2:
 		won = sim.winner >= 0
@@ -281,6 +295,23 @@ func finish_match() -> void:
 
 
 func _process(delta: float) -> void:
+	if podium and is_instance_valid(world) and DisplayServer.get_name() != "headless":
+		podium_clock += delta
+		if replay.playing and podium_clock < 4:
+			replay.advance(delta, world.buddies)
+		else:
+			for slot: int in range(world.buddies.size()):
+				var buddy := world.buddies[slot]
+				var winner := (
+					slot == sim.winner
+					or (sim.mode == 2 and sim.winner >= 0)
+					or (sim.mode == 5 and slot % 2 == sim.winner)
+				)
+				buddy.position = Vector3((slot - 2.5) * 1.8, 2.0 if winner else 0.4, 0)
+				buddy.emote = 0 if winner else 3
+				buddy.animate(delta, Vector3.ZERO, true, Vector3.BACK)
+			world.camera.position = Vector3(0, 7, 15)
+			world.camera.look_at(Vector3(0, 1, 0))
 	if test_host and not running and sim == null:
 		test_wait += delta
 		if session.members.size() == 6:
@@ -343,6 +374,7 @@ func _process(delta: float) -> void:
 
 
 func leave() -> void:
+	podium = false
 	running = false
 	session.close()
 	if is_instance_valid(world):
