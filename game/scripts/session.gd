@@ -1,0 +1,286 @@
+class_name PartySession
+extends Node
+
+signal round_started(mode: int, arena: int, slot: int, role: bool)
+signal state_received(bytes: PackedByteArray)
+signal event_received(event: Dictionary)
+signal notice(text: String)
+signal host_lost
+signal roster_changed(count: int)
+
+var port := 47778
+var peer: ENetMultiplayerPeer
+var hosting := false
+var active := false
+var members: Dictionary = {}
+var reservations: Dictionary = {}
+var latest: Dictionary = {}
+var baselines: Dictionary = {}
+var sent: Dictionary = {}
+var sim: MatchSim
+var chosen_mode := 0
+var chosen_arena := 0
+var discovery: LanDiscovery
+var ping_clock := 0.0
+var snapshots := SnapshotBuffer.new()
+var connect_elapsed := 0.0
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--net-port="):
+			port = int(arg.trim_prefix("--net-port="))
+	multiplayer.peer_disconnected.connect(_disconnected)
+	multiplayer.connected_to_server.connect(_connected)
+	multiplayer.connection_failed.connect(
+		func() -> void:
+			close()
+			notice.emit("Could not reach that room. Check the hotspot and try again.")
+	)
+	multiplayer.server_disconnected.connect(
+		func() -> void:
+			close()
+			host_lost.emit()
+	)
+
+
+func host() -> Error:
+	close()
+	peer = ENetMultiplayerPeer.new()
+	var result := peer.create_server(port, 5, 3)
+	if result != OK:
+		return result
+	multiplayer.multiplayer_peer = peer
+	hosting = true
+	members[1] = {
+		"slot": 0,
+		"uuid": str(Profile.data["uuid"]),
+		"token": str(Profile.data["token"]),
+		"name": str(Profile.data["name"])
+	}
+	if discovery != null:
+		discovery.hosting = true
+		refresh_beacon()
+	return OK
+
+
+func join(address: String) -> Error:
+	close()
+	if not address.is_valid_ip_address():
+		return ERR_INVALID_PARAMETER
+	peer = ENetMultiplayerPeer.new()
+	var result := peer.create_client(address, port, 3)
+	if result == OK:
+		multiplayer.multiplayer_peer = peer
+	return result
+
+
+func _connected() -> void:
+	register_guest.rpc_id(
+		1, str(Profile.data["uuid"]), str(Profile.data["token"]), str(Profile.data["name"])
+	)
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func register_guest(uuid: String, token: String, guest_name: String) -> void:
+	if not hosting or uuid.length() != 32 or token.length() != 64:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if members.has(sender):
+		return
+	var slot := -1
+	var now := Time.get_ticks_msec()
+	for key: String in reservations.keys():
+		if int(reservations[key]["expires"]) < now:
+			reservations.erase(key)
+	if reservations.has(uuid):
+		var reservation: Dictionary = reservations[uuid]
+		if str(reservation["token"]) != token:
+			return
+		slot = int(reservation["slot"])
+		reservations.erase(uuid)
+	elif active:
+		refused.rpc_id(sender, "Match in progress. Join the next party.")
+		return
+	else:
+		var occupied: Array[int] = []
+		for member: Dictionary in members.values():
+			occupied.append(int(member["slot"]))
+		for reservation: Dictionary in reservations.values():
+			occupied.append(int(reservation["slot"]))
+		for candidate: int in range(1, 6):
+			if candidate not in occupied:
+				slot = candidate
+				break
+	if slot < 0:
+		refused.rpc_id(sender, "Room full. Six buddies maximum.")
+		return
+	members[sender] = {"slot": slot, "uuid": uuid, "token": token, "name": guest_name.left(24)}
+	welcome.rpc_id(sender, slot)
+	roster_changed.emit(members.size())
+	refresh_beacon()
+	if active:
+		begin_round.rpc_id(sender, chosen_mode, chosen_arena, slot, slot == sim.saboteur)
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func welcome(slot: int) -> void:
+	notice.emit("Joined as buddy %s. Waiting for the host." % Palette.MARKERS[slot])
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func refused(reason: String) -> void:
+	close()
+	notice.emit(reason)
+
+
+func start_match(mode: int, arena: int, state: MatchSim) -> void:
+	chosen_mode = mode
+	chosen_arena = arena
+	sim = state
+	active = true
+	for id: int in members:
+		if id != 1:
+			var slot: int = members[id]["slot"]
+			begin_round.rpc_id(id, mode, arena, slot, slot == sim.saboteur)
+	refresh_beacon()
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func begin_round(mode: int, arena: int, slot: int, role: bool) -> void:
+	active = true
+	snapshots = SnapshotBuffer.new()
+	round_started.emit(mode, arena, slot, role)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func submit_inputs(sequence: int, bits: int, baseline: int) -> void:
+	if not hosting or not active or not members.has(multiplayer.get_remote_sender_id()):
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var old: Dictionary = latest.get(id, {"seq": 0})
+	if sequence <= int(old["seq"]) or sequence > int(old["seq"]) + 600:
+		return
+	if bits < 0 or bits >= 1 << 20:
+		return
+	latest[id] = {"seq": sequence, "bits": bits, "time": Time.get_ticks_msec()}
+	if sent.has(id) and sent[id].has(baseline):
+		baselines[id] = sent[id][baseline]
+
+
+func inputs_for(slot: int) -> int:
+	for id: int in members:
+		if id == 1 or int(members[id]["slot"]) != slot:
+			continue
+		if latest.has(id) and Time.get_ticks_msec() - int(latest[id]["time"]) < 250:
+			return int(latest[id]["bits"])
+		return 0
+	return BuddyBot.input(sim, slot)
+
+
+func broadcast_state() -> void:
+	for id: int in members:
+		if id == 1:
+			continue
+		var ack := int(latest.get(id, {}).get("seq", 0))
+		var baseline: Dictionary = baselines.get(id, {}) if sim.tick % 60 != 0 else {}
+		var packet := PacketCodec.encode(sim, ack, baseline)
+		receive_state.rpc_id(id, packet)
+		if not sent.has(id):
+			sent[id] = {}
+		var records: Array[PackedByteArray] = []
+		for player: Dictionary in sim.players:
+			records.append(PacketCodec.player_bytes(player))
+		sent[id][sim.tick] = {"tick": sim.tick, "records": records}
+		for key: int in sent[id].keys():
+			if key < sim.tick - 120:
+				sent[id].erase(key)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 2)
+func receive_state(bytes: PackedByteArray) -> void:
+	state_received.emit(bytes)
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func receive_event(event: Dictionary) -> void:
+	event_received.emit(event)
+
+
+@rpc("any_peer", "call_remote", "unreliable", 1)
+func ping(sent_ms: int) -> void:
+	if hosting and members.has(multiplayer.get_remote_sender_id()):
+		pong.rpc_id(multiplayer.get_remote_sender_id(), sent_ms, Time.get_ticks_msec())
+
+
+@rpc("authority", "call_remote", "unreliable", 2)
+func pong(sent_ms: int, server_ms: int) -> void:
+	snapshots.sync(sent_ms, server_ms)
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func cast_vote(target: int) -> void:
+	if hosting and active and members.has(multiplayer.get_remote_sender_id()):
+		var slot: int = members[multiplayer.get_remote_sender_id()]["slot"]
+		if (
+			sim.vote_until > sim.tick
+			and target >= 0
+			and target < sim.players.size()
+			and bool(sim.players[slot]["alive"])
+		):
+			sim.votes[slot] = target
+
+
+func _process(delta: float) -> void:
+	if peer == null or hosting:
+		return
+	ping_clock += delta
+	connect_elapsed += delta
+	if ping_clock > 1 and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		ping_clock = 0
+		ping.rpc_id(1, Time.get_ticks_msec())
+	if connect_elapsed > 8 and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		close()
+		notice.emit("Room did not respond. Try again on the same hotspot.")
+
+
+func _disconnected(id: int) -> void:
+	if not hosting or not members.has(id):
+		return
+	var member: Dictionary = members[id]
+	member["expires"] = Time.get_ticks_msec() + 30000
+	reservations[member["uuid"]] = member
+	members.erase(id)
+	latest.erase(id)
+	baselines.erase(id)
+	sent.erase(id)
+	roster_changed.emit(members.size())
+	refresh_beacon()
+
+
+func refresh_beacon() -> void:
+	if discovery != null:
+		discovery.room = {
+			"game": "BB1",
+			"name": str(Profile.data["name"]),
+			"mode": chosen_mode,
+			"count": members.size(),
+			"active": active
+		}
+
+
+func close() -> void:
+	if peer != null:
+		peer.close()
+	peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	hosting = false
+	active = false
+	connect_elapsed = 0
+	members.clear()
+	reservations.clear()
+	latest.clear()
+	baselines.clear()
+	sent.clear()
+	if discovery != null:
+		discovery.hosting = false
