@@ -1,0 +1,90 @@
+35 files would be left unchanged
+Success: no problems found
+WHITE/NAVY: 17.63:1
+WHITE/PANEL: 14.71:1
+MUTED/PANEL: 8.63:1
+YELLOW/NAVY: 12.80:1
+NAVY/TEAL: 13.71:1
+PASS centralized authored colors and specified text pairs at WCAG AA
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS profile encryption, guest creation, theme
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS codec, baselines, rejection, 1270 codes, input packing, interpolation
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS mode=0 arena=0 end=3123 winner=0
+PASS mode=0 arena=1 end=3605 winner=3
+PASS mode=0 arena=2 end=4448 winner=2
+PASS mode=1 arena=0 end=3000 winner=2
+PASS mode=1 arena=1 end=3000 winner=5
+PASS mode=1 arena=2 end=3000 winner=4
+PASS mode=2 arena=0 end=1115 winner=0
+PASS mode=2 arena=1 end=1115 winner=0
+PASS mode=2 arena=2 end=1115 winner=0
+PASS mode=3 arena=0 end=880 winner=2
+PASS mode=3 arena=1 end=880 winner=2
+PASS mode=3 arena=2 end=880 winner=2
+PASS mode=4 arena=0 end=5400 winner=2
+PASS mode=4 arena=1 end=5400 winner=4
+PASS mode=4 arena=2 end=5400 winner=1
+PASS mode=5 arena=0 end=5400 winner=-1
+PASS mode=5 arena=1 end=5400 winner=0
+PASS mode=5 arena=2 end=1757 winner=1
+PASS tag transfer, hot elimination, flag capture, crew win
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+---  GUT  ---
+[INFO]:  using [/home/agent/.local/share/godot/app_userdata/BOMB BUDDIES] for temporary output.
+Godot version:  4.3.0
+GUT version:  9.3.0
+
+
+res://tests/gut/test_mobile.gd
+* test_diagnostic_export_and_missing_bridge_are_nonfatal
+* test_subnet_discovery_without_broadcast_or_gateway
+* test_adaptive_quality_requires_continuous_three_seconds
+* test_explosion_deadlines_use_server_clock_and_deduplicate
+* test_repositioned_buttons_keep_action_identity
+* test_native_rope_joints_transfer_force_and_stay_finite
+* test_repair_tasks_require_correct_edges_and_host_timing
+* test_appearance_values_are_bounded
+* test_equal_deadlines_preserve_boom_before_end
+* test_expired_ragdoll_cleanup_is_safe
+10/10 passed.
+
+
+res://tests/gut/test_rules.gd
+* test_quantization_and_delta_loss_recovery
+* test_prediction_replay_matches_authority
+* test_ice_bomb_freezes_and_mega_has_wider_radius
+* test_no_double_capture_or_double_elimination
+* test_replay_is_bounded
+* test_room_codes_cover_private_networks
+* test_dropped_tap_is_recovered_without_repeating_acknowledged_tap
+* test_four_and_five_player_snapshots
+8/8 passed.
+
+
+
+
+==============================================
+= Run Summary
+==============================================
+
+---- Totals ----
+Scripts           2
+Tests             18
+  Passing         18
+Asserts           187
+Time              1.675s
+
+
+---- All tests passed! ----
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS 30 layouts: five aspect ratios × six screens; bounds and sibling overlap

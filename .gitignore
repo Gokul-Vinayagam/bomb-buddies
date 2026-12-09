@@ -6,3 +6,4 @@ build/
 *.apk
 *.log
 game/android/
+!tests/results/v0.2/*.log
