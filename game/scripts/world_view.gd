@@ -9,6 +9,9 @@ var water_mesh: MeshInstance3D
 var shake := 0.0
 var arena := 0
 var follow_height := 0.0
+var bomb_views: Array[MeshInstance3D] = []
+var explosions: Array[ExplosionView] = []
+var effect_index := 0
 
 
 func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
@@ -58,6 +61,22 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 	water_mesh.material_override = water_mat
 	water_mesh.position.y = -3
 	add_child(water_mesh)
+	for index: int in range(24):
+		var node := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.28
+		sphere.height = 0.56
+		sphere.radial_segments = 10
+		sphere.rings = 5
+		node.mesh = sphere
+		node.material_override = Palette.material(Palette.NAVY)
+		node.visible = false
+		add_child(node)
+		bomb_views.append(node)
+	for index: int in range(8):
+		var effect := ExplosionView.new()
+		add_child(effect)
+		explosions.append(effect)
 	decorations()
 
 
@@ -108,6 +127,25 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 		var state: Dictionary = sim.players[index]
 		buddies[index].position = state["p"]
 		buddies[index].animate(delta, state["v"], bool(state["alive"]), state["facing"])
+	for index: int in range(bomb_views.size()):
+		var node := bomb_views[index]
+		node.visible = index < sim.bombs.size()
+		if not node.visible:
+			continue
+		var bomb: Dictionary = sim.bombs[index]
+		node.position = (
+			node.position.lerp(bomb["p"], 1.0 - exp(-delta * 30))
+			if node.get_meta("id", -1) == int(bomb["id"])
+			else Vector3(bomb["p"])
+		)
+		node.set_meta("id", int(bomb["id"]))
+		var mat: StandardMaterial3D = node.material_override
+		mat.albedo_color = Palette.PLAYERS[int(bomb["type"])]
+		node.scale = (
+			Vector3.ONE
+			* (1.8 if int(bomb["type"]) == 5 else 1.0)
+			* (1.0 + sin(sim.tick * 0.5) * 0.1)
+		)
 	hazard.position = ArenaMap.hazard(arena, sim.tick)
 	hazard.rotation.y += delta
 	water_mesh.position.y = sim.water if sim.mode == 3 else -3.0
@@ -117,3 +155,9 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 	camera.position += Vector3(sin(sim.tick * 2.7), cos(sim.tick * 3.1), 0) * shake
 	camera.look_at(Vector3(0, follow_height, 0))
 	shake = move_toward(shake, 0, delta * 2)
+
+
+func boom(event: Dictionary) -> void:
+	explosions[effect_index % explosions.size()].trigger(event["p"], int(event.get("type", 0)))
+	effect_index += 1
+	shake = Feel.CAMERA_SHAKE

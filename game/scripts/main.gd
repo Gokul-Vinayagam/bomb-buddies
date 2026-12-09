@@ -20,6 +20,7 @@ var test_host := false
 var is_saboteur := false
 var notices: Array[Dictionary] = []
 var visual_error := Vector3.ZERO
+var audio: PartyAudio
 
 
 func _ready() -> void:
@@ -138,6 +139,9 @@ func create_match(mode: int, arena: int, slot: int) -> void:
 	add_child(world)
 	if DisplayServer.get_name() != "headless":
 		world.build(mode, arena)
+		audio = PartyAudio.new()
+		add_child(audio)
+		audio.arena = arena
 	menu.match_hud(mode)
 	controls = PartyControls.new()
 	menu.content.add_child(controls)
@@ -218,7 +222,12 @@ func on_event(event: Dictionary) -> void:
 			sim.winner = int(event["slot"])
 			finish_match()
 	else:
-		notices.append(event)
+		if running and DisplayServer.get_name() != "headless":
+			if str(event.get("kind", "")) == "boom":
+				world.boom(event)
+				audio.play_sound("boom", event["p"])
+			elif str(event.get("kind", "")) == "throw":
+				audio.play_sound("throw", event["p"])
 
 
 func finish_match() -> void:
@@ -292,4 +301,6 @@ func leave() -> void:
 	session.close()
 	if is_instance_valid(world):
 		world.queue_free()
+	if is_instance_valid(audio):
+		audio.queue_free()
 	menu.lobby()
