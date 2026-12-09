@@ -304,7 +304,9 @@ func match_hud(mode: int) -> void:
 	hud = label_at(top, MODES[mode], 24)
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	timer_label = label_at(top, "90", 28)
-	button_at(top, "LEAVE", func() -> void: leave_requested.emit())
+	button_at(top, "LEAVE", func() -> void: leave_requested.emit()).size_flags_horizontal = (
+		Control.SIZE_SHRINK_END
+	)
 	message = label_at(content, HINTS[mode], 18)
 	debug_label = label_at(content, "", 14)
 	spacer(content)
@@ -321,13 +323,13 @@ func results(text: String, won: bool) -> void:
 	spacer(content)
 
 
-func show_vote() -> void:
+func show_vote(count: int) -> void:
 	var panel := VBoxContainer.new()
 	panel.name = "Voting"
 	label_at(panel, "WHO CAUSED THAT BOOM? · Vote once", 18)
 	var row := HBoxContainer.new()
 	panel.add_child(row)
-	for slot: int in range(6):
+	for slot: int in range(count):
 		button_at(
 			row,
 			"Buddy " + Palette.MARKERS[slot],
@@ -344,3 +346,28 @@ func hide_vote() -> void:
 	if panel != null:
 		content.remove_child(panel)
 		panel.queue_free()
+
+
+func emote_menu(callback: Callable) -> void:
+	if has_node("EmoteMenu"):
+		return
+	var center := CenterContainer.new()
+	center.name = "EmoteMenu"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.theme = shell.theme
+	add_child(center)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	center.add_child(grid)
+	var positions: Array[int] = [7, 4, 0, 6, -1, 1, 5, 3, 2]
+	for index: int in positions:
+		if index == -1:
+			button_at(grid, "CLOSE", func() -> void: center.queue_free())
+		else:
+			button_at(
+				grid,
+				Feel.EMOTES[index],
+				func() -> void:
+					callback.call(index)
+					center.queue_free()
+			)

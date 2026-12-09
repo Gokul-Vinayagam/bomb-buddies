@@ -1,6 +1,8 @@
 class_name PartyControls
 extends HBoxContainer
 
+signal emote_requested
+
 var axis := Vector2.ZERO
 var held_buttons := 0
 var stick: Control
@@ -8,6 +10,8 @@ var finger := -1
 var origin := Vector2.ZERO
 var tip := Vector2.ZERO
 var emote_index := 0
+var action_buttons: Array[Button] = []
+var action_fingers: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,9 +32,13 @@ func _ready() -> void:
 		b.text = labels[i]
 		b.custom_minimum_size = Vector2(130, 64)
 		actions.add_child(b)
+		action_buttons.append(b)
 		b.button_down.connect(
 			func() -> void:
-				held_buttons |= bits[i]
+				if i == 3:
+					emote_requested.emit()
+				else:
+					held_buttons |= bits[i]
 				Input.vibrate_handheld(15)
 		)
 		b.button_up.connect(func() -> void: held_buttons &= ~bits[i])
@@ -48,6 +56,18 @@ func _draw_stick() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event
+		if touch.pressed:
+			for index: int in range(action_buttons.size()):
+				if action_buttons[index].get_global_rect().has_point(touch.position):
+					if index == 3:
+						emote_requested.emit()
+					else:
+						action_fingers[touch.index] = [
+							Motion.JUMP_BIT, Motion.THROW_BIT, Motion.GRAB_BIT
+						][index]
+					Input.vibrate_handheld(15)
+		else:
+			action_fingers.erase(touch.index)
 		if touch.pressed and finger == -1 and stick.get_global_rect().has_point(touch.position):
 			finger = touch.index
 			origin = touch.position
@@ -64,6 +84,8 @@ func _input(event: InputEvent) -> void:
 func sample() -> int:
 	var direction := axis
 	var bits := held_buttons
+	for value: int in action_fingers.values():
+		bits |= value
 	direction += Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))

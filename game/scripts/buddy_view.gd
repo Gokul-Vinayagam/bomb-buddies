@@ -27,6 +27,10 @@ func build(index: int, hat_index: int = 0) -> void:
 	mat.set_shader_parameter("rim_color", Palette.WHITE)
 	var shell := MeshInstance3D.new()
 	shell.mesh = capsule
+	var outline := ShaderMaterial.new()
+	outline.shader = load("res://shaders/outline.gdshader")
+	outline.set_shader_parameter("outline_color", Palette.NAVY)
+	mat.next_pass = outline
 	shell.material_override = mat
 	shell.position.y = 0.85
 	body.add_child(shell)
@@ -43,6 +47,7 @@ func build(index: int, hat_index: int = 0) -> void:
 	nameplate.text = Palette.MARKERS[index % 6]
 	nameplate.position.y = 2.1
 	nameplate.font_size = 38
+	nameplate.pixel_size = 0.012
 	nameplate.modulate = Palette.WHITE
 	nameplate.outline_modulate = Palette.NAVY
 	nameplate.outline_size = 12
@@ -76,9 +81,37 @@ func animate(delta: float, velocity: Vector3, alive: bool, facing: Vector3) -> v
 	for eye: MeshInstance3D in eyes:
 		eye.scale.y = 0.025 if fmod(phase, Feel.BLINK_INTERVAL) < 0.12 else 0.25
 	hat.rotation.z = sin(phase * 6) * 0.15
+	body.position.y = 0
 	if emote >= 0:
-		body.rotation.z += sin(phase * (3 + emote)) * 0.25
-		body.position.y = absf(sin(phase * 5)) * 0.2
+		match emote:
+			0:
+				body.rotation.z += sin(phase * 7) * 0.3
+				limbs[0].rotation.z = sin(phase * 7)
+				limbs[2].rotation.z = -sin(phase * 7)
+			1:
+				body.position.y = absf(sin(phase * 12)) * 0.18
+			2:
+				body.rotation.y = sin(phase * 4) * 0.4
+			3:
+				body.rotation.x = 0.4
+				body.scale.y = 0.85
+			4:
+				limbs[0].rotation.z = 2.4
+				limbs[2].rotation.z = -2.4
+				body.position.y = absf(sin(phase * 5)) * 0.3
+			5:
+				limbs[0].rotation.z = 1.8
+				body.rotation.x = 0.25
+			6:
+				limbs[0].rotation.z = 1.2
+				limbs[2].rotation.z = -1.2
+			7:
+				limbs[2].rotation.z = -2 + sin(phase * 10) * 0.5
+	else:
+		body.rotation.x = 0
+		body.rotation.y = 0
+		limbs[0].rotation.z = 0
+		limbs[2].rotation.z = 0
 	if not alive:
 		body.rotation.z = lerp_angle(body.rotation.z, PI / 2, delta * 8)
 		body.position.y = -0.4

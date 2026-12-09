@@ -61,3 +61,13 @@ static func step(p: Dictionary, bits: int, platforms: Array[Dictionary]) -> void
 	p["v"] = v
 	p["ice"] = maxi(0, int(p["ice"]) - 1)
 	p["cooldown"] = maxi(0, int(p["cooldown"]) - 1)
+
+
+static func recover_actions(
+	sequence: int, acknowledged: int, bits: int, recent: PackedInt32Array
+) -> int:
+	var recovered := bits
+	for offset: int in range(recent.size()):
+		if sequence - offset - 1 > acknowledged:
+			recovered |= recent[offset] & (JUMP_BIT | THROW_BIT | GRAB_BIT | EMOTE_BIT)
+	return recovered

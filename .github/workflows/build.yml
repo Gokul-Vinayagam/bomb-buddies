@@ -1,0 +1,94 @@
+name: Test, build and release Android
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      GODOT: godot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install lint tools
+        run: |
+          python -m pip install gdtoolkit==4.5.0
+      - name: Unit, palette and layout checks
+        run: |
+          mkdir -p build/reports
+          tools/check.sh | tee build/reports/checks.log
+          godot --headless --path game --script res://tests/benchmark.gd | tee build/reports/benchmark.log
+        shell: bash
+      - name: Six-process impaired network matches
+        run: python tests/integration.py --stress --output build/reports/network.json
+      - name: Disconnect and reconnect checks
+        run: python tests/reconnect.py
+      - name: Export signed development APK
+        run: ./build_apk.sh
+        shell: bash
+      - name: Package site and checksums
+        run: |
+          cp build/BombBuddies.apk docs/BombBuddies.apk
+          sha256sum build/BombBuddies.apk > build/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BombBuddies-Android
+          path: |
+            build/BombBuddies.apk
+            build/SHA256SUMS.txt
+            build/reports/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BombBuddies-site
+          path: docs/
+      - name: Attach APK to a development release on each push
+        if: github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const tag = `build-${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}`;
+            const release = await github.rest.repos.createRelease({
+              ...context.repo, tag_name: tag, target_commitish: context.sha,
+              name: `BOMB BUDDIES ${context.sha.slice(0, 7)}`,
+              body: 'Signed debug build. See ACCEPTANCE.md for verified checks and remaining release gates.',
+              draft: false, prerelease: true
+            });
+            await github.rest.repos.uploadReleaseAsset({
+              ...context.repo, release_id: release.data.id, name: 'BombBuddies.apk',
+              data: fs.readFileSync('build/BombBuddies.apk')
+            });
+  pages:
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BombBuddies-site
+          path: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment

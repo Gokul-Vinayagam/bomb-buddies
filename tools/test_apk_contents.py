@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Validate package metadata and run its exported resources with desktop Godot.
+This does not emulate Android or claim device installation coverage.
+"""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+p=argparse.ArgumentParser()
+p.add_argument('--godot',default='godot')
+p.add_argument('--sdk',required=True)
+args=p.parse_args()
+apk=ROOT/'build/BombBuddies.apk'
+assert apk.stat().st_size < 80_000_000
+metadata=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','badging',str(apk)],text=True)
+assert "package: name='org.bombbuddies.party'" in metadata
+assert "sdkVersion:'26'" in metadata
+assert "native-code: 'arm64-v8a'" in metadata
+permissions=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','permissions',str(apk)],text=True)
+for name in ['INTERNET','ACCESS_WIFI_STATE','ACCESS_NETWORK_STATE','CHANGE_WIFI_MULTICAST_STATE','NEARBY_WIFI_DEVICES']:
+    assert 'android.permission.'+name in permissions,name
+output=ROOT/'build/apk-runtime'
+output.mkdir(exist_ok=True)
+with zipfile.ZipFile(apk) as z:
+    names=z.namelist()
+    assert any(b'BuddyLan' in z.read(n) for n in names if n.endswith('.dex')),'Missing Android bridge'
+    assert not any(n.startswith('assets/addons/gut/') or n.startswith('assets/tests/') for n in names),'Test dependencies exported'
+    for name in names:
+        if not name.startswith('assets/') or name.endswith('/'):continue
+        relative=Path(name).relative_to('assets')
+        assert '..' not in relative.parts
+        target=output/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_bytes(z.read(name))
+result=subprocess.run([args.godot,'--headless','--path',str(output),'--','--smoke'],capture_output=True,text=True,timeout=30)
+text=result.stdout+result.stderr
+assert result.returncode==0,text
+assert 'MATCH_COMPLETE' in text,text
+assert not re.search(r'ERROR:|WARNING:',text),text
+print('PASS APK: package, min SDK 26, arm64, five permissions, LAN bridge, no test dependencies')
+print('PASS exported-resource desktop smoke (not an Android installation test)')
+print(text)

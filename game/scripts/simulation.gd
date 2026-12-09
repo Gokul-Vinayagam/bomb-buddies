@@ -46,7 +46,7 @@ func setup(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 				"held": -1,
 				"score": 0,
 				"ack": 0,
-				"emote": 0,
+				"emote": 255,
 				"last_buttons": 0
 			}
 		)
@@ -64,6 +64,8 @@ func step(inputs: Array[int]) -> void:
 	var surfaces := ArenaMap.platforms(mode, arena, tick)
 	for slot: int in range(players.size()):
 		var p: Dictionary = players[slot]
+		if tick > int(p.get("emote_until", 0)):
+			p["emote"] = 255
 		Motion.step(p, inputs[slot], surfaces)
 		if bool(p["alive"]):
 			var pressed := inputs[slot] & ~int(p["last_buttons"])
@@ -73,6 +75,7 @@ func step(inputs: Array[int]) -> void:
 				throw_bomb(slot)
 			if pressed & Motion.EMOTE_BIT:
 				p["emote"] = (int(p["emote"]) + 1) % 8
+				p["emote_until"] = tick + 180
 			p["last_buttons"] = inputs[slot]
 			if (
 				mode not in [2, 3]

@@ -65,6 +65,9 @@ func _ready() -> void:
 		func() -> void:
 			leave()
 			menu.status.text = "Host left. Start or join another party."
+			if auto_test:
+				print("PASS HOST_LEFT clean lobby return")
+				get_tree().quit()
 	)
 	session.notice.connect(
 		func(text: String) -> void:
@@ -128,7 +131,14 @@ func start_local(mode: int, arena: int, bots: bool) -> void:
 	if not bots and session.members.size() < 4:
 		menu.status.text = "Need at least four buddies, or enable bots."
 		return
-	create_match(mode, arena, 0)
+	var count := 6
+	if not bots:
+		count = session.members.size()
+		var next_slot := 0
+		for id: int in session.members:
+			session.members[id]["slot"] = next_slot
+			next_slot += 1
+	create_match(mode, arena, 0, count)
 	is_saboteur = sim.saboteur == 0
 	if session.hosting:
 		sim.human_slots.clear()
@@ -137,12 +147,12 @@ func start_local(mode: int, arena: int, bots: bool) -> void:
 		session.start_match(mode, arena, sim)
 
 
-func start_remote(mode: int, arena: int, slot: int, role: bool) -> void:
-	create_match(mode, arena, slot)
+func start_remote(mode: int, arena: int, slot: int, role: bool, count: int) -> void:
+	create_match(mode, arena, slot, count)
 	is_saboteur = role
 
 
-func create_match(mode: int, arena: int, slot: int) -> void:
+func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 	local_slot = slot
 	podium = false
 	replay = PartyReplay.new()
@@ -150,20 +160,31 @@ func create_match(mode: int, arena: int, slot: int) -> void:
 	sequence = 0
 	pending.clear()
 	sim = MatchSim.new()
-	sim.setup(mode, arena)
+	sim.setup(mode, arena, count)
 	if test_ticks > 0:
 		sim.duration = test_ticks
 	predicted = sim.players[local_slot].duplicate(true)
 	world = WorldView.new()
 	add_child(world)
 	if DisplayServer.get_name() != "headless":
-		world.build(mode, arena)
+		world.build(mode, arena, count)
 		audio = PartyAudio.new()
 		add_child(audio)
 		audio.arena = arena
 	menu.match_hud(mode)
 	controls = PartyControls.new()
 	menu.content.add_child(controls)
+	controls.emote_requested.connect(
+		func() -> void:
+			menu.emote_menu(
+				func(index: int) -> void:
+					if session.peer != null and not session.hosting:
+						session.select_emote.rpc_id(1, index)
+					else:
+						sim.players[local_slot]["emote"] = index
+						sim.players[local_slot]["emote_until"] = sim.tick + 180
+			)
+	)
 	running = true
 	print("MATCH_STARTED mode=%d slot=%d" % [mode, slot])
 
@@ -179,7 +200,10 @@ func _physics_process(_delta: float) -> void:
 		pending.append({"seq": sequence, "bits": bits, "tick": sim.tick})
 		if pending.size() > 120:
 			pending.pop_front()
-		session.submit_inputs.rpc_id(1, sequence, bits, session.snapshots.last_tick)
+		var recent := PackedInt32Array()
+		for offset: int in range(1, mini(4, pending.size())):
+			recent.append(int(pending[pending.size() - 1 - offset]["bits"]))
+		session.submit_inputs.rpc_id(1, sequence, bits, session.snapshots.last_tick, recent)
 		Motion.step(predicted, bits, ArenaMap.platforms(sim.mode, sim.arena, sim.tick))
 		sim.players[local_slot] = predicted.duplicate(true)
 		sim.tick += 1
@@ -352,7 +376,7 @@ func _process(delta: float) -> void:
 		)
 		if sim.vote_until > sim.tick and not vote_visible:
 			vote_visible = true
-			menu.show_vote()
+			menu.show_vote(sim.players.size())
 		elif sim.vote_until == 0 and vote_visible:
 			vote_visible = false
 			menu.hide_vote()

@@ -1,7 +1,7 @@
 class_name PartySession
 extends Node
 
-signal round_started(mode: int, arena: int, slot: int, role: bool)
+signal round_started(mode: int, arena: int, slot: int, role: bool, count: int)
 signal state_received(bytes: PackedByteArray)
 signal event_received(event: Dictionary)
 signal notice(text: String)
@@ -30,6 +30,11 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--net-port="):
 			port = int(arg.trim_prefix("--net-port="))
+	multiplayer.peer_connected.connect(
+		func(id: int) -> void:
+			if peer != null and (hosting or id == 1):
+				peer.get_peer(id).set_timeout(32, 1000, 5000)
+	)
 	multiplayer.peer_disconnected.connect(_disconnected)
 	multiplayer.connected_to_server.connect(_connected)
 	multiplayer.connection_failed.connect(
@@ -120,7 +125,9 @@ func register_guest(uuid: String, token: String, guest_name: String) -> void:
 	roster_changed.emit(members.size())
 	refresh_beacon()
 	if active:
-		begin_round.rpc_id(sender, chosen_mode, chosen_arena, slot, slot == sim.saboteur)
+		begin_round.rpc_id(
+			sender, chosen_mode, chosen_arena, slot, slot == sim.saboteur, sim.players.size()
+		)
 
 
 @rpc("authority", "call_remote", "reliable", 0)
@@ -142,28 +149,32 @@ func start_match(mode: int, arena: int, state: MatchSim) -> void:
 	for id: int in members:
 		if id != 1:
 			var slot: int = members[id]["slot"]
-			begin_round.rpc_id(id, mode, arena, slot, slot == sim.saboteur)
+			begin_round.rpc_id(id, mode, arena, slot, slot == sim.saboteur, sim.players.size())
 	refresh_beacon()
 
 
 @rpc("authority", "call_remote", "reliable", 0)
-func begin_round(mode: int, arena: int, slot: int, role: bool) -> void:
+func begin_round(mode: int, arena: int, slot: int, role: bool, count: int) -> void:
 	active = true
 	snapshots = SnapshotBuffer.new()
-	round_started.emit(mode, arena, slot, role)
+	round_started.emit(mode, arena, slot, role, count)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func submit_inputs(sequence: int, bits: int, baseline: int) -> void:
+func submit_inputs(sequence: int, bits: int, baseline: int, recent: PackedInt32Array) -> void:
 	if not hosting or not active or not members.has(multiplayer.get_remote_sender_id()):
 		return
 	var id := multiplayer.get_remote_sender_id()
 	var old: Dictionary = latest.get(id, {"seq": 0})
 	if sequence <= int(old["seq"]) or sequence > int(old["seq"]) + 600:
 		return
-	if bits < 0 or bits >= 1 << 20:
+	if bits < 0 or bits >= 1 << 20 or recent.size() > 3:
 		return
-	latest[id] = {"seq": sequence, "bits": bits, "time": Time.get_ticks_msec()}
+	latest[id] = {
+		"seq": sequence,
+		"bits": Motion.recover_actions(sequence, int(old["seq"]), bits, recent),
+		"time": Time.get_ticks_msec()
+	}
 	if sent.has(id) and sent[id].has(baseline):
 		baselines[id] = sent[id][baseline]
 
@@ -284,3 +295,17 @@ func close() -> void:
 	sent.clear()
 	if discovery != null:
 		discovery.hosting = false
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func select_emote(index: int) -> void:
+	if (
+		hosting
+		and active
+		and index >= 0
+		and index < 8
+		and members.has(multiplayer.get_remote_sender_id())
+	):
+		var slot: int = members[multiplayer.get_remote_sender_id()]["slot"]
+		sim.players[slot]["emote"] = index
+		sim.players[slot]["emote_until"] = sim.tick + 180

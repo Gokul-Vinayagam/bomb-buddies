@@ -31,7 +31,5 @@ func _initialize() -> void:
 	buffer.add(PacketCodec.encode(sim, 5, {}))
 	var midpoint := buffer.sample(0, 11)
 	assert(absf(Vector3(midpoint["p"]).x - 5.0) < 0.01)
-	print(
-		"PASS quantization, delta baselines, truncated rejection, 1270 room codes, input packing, interpolation"
-	)
+	print("PASS codec, baselines, rejection, 1270 codes, input packing, interpolation")
 	quit()

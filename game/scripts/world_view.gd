@@ -7,6 +7,7 @@ var camera: Camera3D
 var hazard: MeshInstance3D
 var water_mesh: MeshInstance3D
 var shake := 0.0
+var hit_stop := 0.0
 var arena := 0
 var follow_height := 0.0
 var bomb_views: Array[MeshInstance3D] = []
@@ -24,19 +25,19 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 	env.background_color = Palette.NAVY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Palette.WHITE
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.environment = env
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -25, 0)
 	sun.light_color = Palette.WHITE
-	sun.light_energy = 1.5
+	sun.light_energy = 0.85
 	sun.shadow_enabled = true
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 20, 24)
-	camera.fov = 55
+	camera.fov = 50
 	camera.far = 150
 	add_child(camera)
 	camera.look_at(Vector3.ZERO)
@@ -92,6 +93,7 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6) -> void:
 				pos = Vector3(3.5, 1.0, 0) if index == 0 else Vector3(0, 2.2, 3.5)
 			objectives.append(box(pos, Vector3(0.7, 1.5, 0.7), Palette.PLAYERS[index]))
 	decorations()
+	arena_props()
 
 
 func box(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -133,6 +135,9 @@ func decorations() -> void:
 
 
 func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
+	if hit_stop > 0:
+		hit_stop -= delta
+		return
 	var surfaces := ArenaMap.platforms(sim.mode, sim.arena, sim.tick)
 	for index: int in range(platforms.size()):
 		platforms[index].position = surfaces[index]["p"]
@@ -140,6 +145,7 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 	for index: int in range(buddies.size()):
 		var state: Dictionary = sim.players[index]
 		buddies[index].position = state["p"]
+		buddies[index].emote = int(state["emote"]) if int(state["emote"]) < 8 else -1
 		buddies[index].animate(delta, state["v"], bool(state["alive"]), state["facing"])
 	for index: int in range(rope_segments.size()):
 		var from := Vector3(sim.players[index]["p"]) + Vector3.UP * 0.8
@@ -191,7 +197,7 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 	water_mesh.position.y = sim.water if sim.mode == 3 else -3.0
 	var target_y := maxf(0, Vector3(sim.players[local_slot]["p"]).y)
 	follow_height = lerpf(follow_height, target_y, 1.0 - exp(-delta * 4))
-	camera.position = Vector3(0, 20 + follow_height, 24)
+	camera.position = Vector3(0, 17 + follow_height, 21)
 	camera.position += Vector3(sin(sim.tick * 2.7), cos(sim.tick * 3.1), 0) * shake
 	camera.look_at(Vector3(0, follow_height, 0))
 	shake = move_toward(shake, 0, delta * 2)
@@ -201,3 +207,30 @@ func boom(event: Dictionary) -> void:
 	explosions[effect_index % explosions.size()].trigger(event["p"], int(event.get("type", 0)))
 	effect_index += 1
 	shake = Feel.CAMERA_SHAKE
+	hit_stop = Feel.HIT_STOP
+
+
+func arena_props() -> void:
+	for side: int in [-1, 1]:
+		for index: int in range(4):
+			var base := Vector3(side * 13, -1, (index - 1.5) * 6)
+			if arena == 0:
+				box(base + Vector3.UP * 2, Vector3(0.25, 5, 0.25), Palette.WHITE)
+				var candy := MeshInstance3D.new()
+				var sphere := SphereMesh.new()
+				sphere.radial_segments = 12
+				sphere.rings = 6
+				candy.mesh = sphere
+				candy.scale = Vector3(2, 2, 0.8)
+				candy.position = base + Vector3.UP * 4
+				candy.material_override = Palette.material(Palette.PLAYERS[index])
+				add_child(candy)
+			elif arena == 1:
+				box(base + Vector3.UP * 3, Vector3(1.5, 7, 1.5), Palette.NAVY)
+				for band: int in range(4):
+					box(base + Vector3.UP * (band * 1.5), Vector3(1.65, 0.18, 1.65), Palette.TEAL)
+			else:
+				box(base, Vector3(3, 1, 2), Palette.ORANGE)
+				box(base + Vector3.UP * 2.5, Vector3(0.2, 5, 0.2), Palette.NAVY)
+				var sail := box(base + Vector3(0.8, 3, 0), Vector3(1.5, 2.0, 0.1), Palette.WHITE)
+				sail.rotation.z = side * 0.15

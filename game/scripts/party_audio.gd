@@ -66,7 +66,10 @@ func _process(delta: float) -> void:
 	music_timer = 0
 	var notes: Array[int] = [0, 7, 12, 7, 4, 9, 12, 9, 5, 12, 16, 12, 7, 14, 19, 14]
 	var frequency := 220.0 * pow(2, (notes[note % notes.size()] + arena * 2) / 12.0)
-	music.stream = synth("note", frequency)
+	var key := "note_%d_%d" % [arena, note % notes.size()]
+	if not sounds.has(key):
+		sounds[key] = synth("note", frequency)
+	music.stream = sounds[key]
 	music.volume_db = linear_to_db(
 		maxf(0.001, float(Profile.data["music"]) * float(Profile.data["master"]) * 0.22)
 	)
