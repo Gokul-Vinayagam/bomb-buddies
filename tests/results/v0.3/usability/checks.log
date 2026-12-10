@@ -1,0 +1,114 @@
+42 files would be left unchanged
+Success: no problems found
+WHITE/NAVY: 17.63:1
+WHITE/PANEL: 14.71:1
+MUTED/PANEL: 8.63:1
+YELLOW/NAVY: 12.80:1
+NAVY/TEAL: 13.71:1
+PASS centralized authored colors and specified text pairs at WCAG AA
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS profile encryption, guest creation, theme
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS codec, baselines, rejection, 1270 codes, input packing, interpolation
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS mode=0 arena=0 end=3123 winner=0
+PASS mode=0 arena=1 end=3605 winner=3
+PASS mode=0 arena=2 end=4448 winner=2
+PASS mode=1 arena=0 end=3000 winner=2
+PASS mode=1 arena=1 end=3000 winner=5
+PASS mode=1 arena=2 end=3000 winner=4
+PASS mode=2 arena=0 end=1079 winner=0
+PASS mode=2 arena=1 end=1079 winner=0
+PASS mode=2 arena=2 end=1079 winner=0
+PASS mode=3 arena=0 end=880 winner=2
+PASS mode=3 arena=1 end=880 winner=2
+PASS mode=3 arena=2 end=880 winner=2
+PASS mode=4 arena=0 end=5400 winner=1
+PASS mode=4 arena=1 end=5400 winner=1
+PASS mode=4 arena=2 end=5400 winner=5
+PASS mode=5 arena=0 end=5400 winner=-1
+PASS mode=5 arena=1 end=5400 winner=0
+PASS mode=5 arena=2 end=1757 winner=1
+PASS tag transfer, hot elimination, flag capture, crew win
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+---  GUT  ---
+[1m[INFO]:  [0musing [/home/agent/.local/share/godot/app_userdata/BOMB BUDDIES] for temporary output.
+Godot version:  4.3.0
+GUT version:  9.3.0
+[4m
+
+res://tests/gut/test_mobile.gd
+[0m* test_diagnostic_export_and_missing_bridge_are_nonfatal
+* test_subnet_discovery_without_broadcast_or_gateway
+* test_adaptive_quality_requires_continuous_three_seconds
+* test_explosion_deadlines_use_server_clock_and_deduplicate
+* test_repositioned_buttons_keep_action_identity
+* test_native_rope_joints_transfer_force_and_stay_finite
+* test_repair_tasks_require_correct_edges_and_host_timing
+* test_appearance_values_are_bounded
+* test_equal_deadlines_preserve_boom_before_end
+* test_expired_ragdoll_cleanup_is_safe
+* test_diagnostics_reject_bad_native_status_and_measure_frame_samples
+[1m11/11 passed.
+[0m[4m
+
+res://tests/gut/test_readiness.gd
+[0m* test_interfaces_prefer_wifi_and_limit_prefixes
+* test_discovery_budget_and_invalid_rooms
+* test_delta_rejects_wrong_baseline_count_or_mask
+* test_close_clears_old_host_clock_and_loss
+* test_smaller_party_invalidates_old_slot_reservations
+* test_connected_discovery_sends_no_probes
+* test_climb_reset_clears_stale_targets_and_impulses
+* test_climb_cannot_win_in_midair_or_by_timeout
+* test_catalog_preserves_old_unlocks_and_never_double_charges
+* test_wiring_and_sorted_fuses_require_correct_host_inputs
+* test_replay_captures_scene_state_without_aliasing_authority
+* test_arbitrary_control_positions_clamp_and_survive_profile_serialization
+* test_multiple_touch_buttons_and_stick_release_independently
+* test_safe_area_includes_top_bottom_and_invalid_fallback
+[1m14/14 passed.
+[0m[4m
+
+res://tests/gut/test_rules.gd
+[0m* test_quantization_and_delta_loss_recovery
+* test_prediction_replay_matches_authority
+* test_ice_bomb_freezes_and_mega_has_wider_radius
+* test_no_double_capture_or_double_elimination
+* test_replay_is_bounded
+* test_room_codes_cover_private_networks
+* test_dropped_tap_is_recovered_without_repeating_acknowledged_tap
+* test_four_and_five_player_snapshots
+[1m8/8 passed.
+[0m
+
+
+
+[33m==============================================
+[0m[33m= Run Summary
+[0m[33m==============================================
+[0m
+---- Totals ----
+Scripts           3
+Tests             33
+  Passing         33
+Asserts           319
+Time              1.724s
+
+
+[32m---- All tests passed! ----
+[0m
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS 50 layouts: five aspect ratios × ten screens; bounds and sibling overlap
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS native six-player summit arena=0 tick=1102 min_y=27.200 max_span=4.000 bodies=21 joints=20
+PASS native six-player summit arena=1 tick=1109 min_y=27.200 max_span=4.000 bodies=21 joints=20
+PASS native six-player summit arena=2 tick=1109 min_y=27.200 max_span=4.000 bodies=21 joints=20

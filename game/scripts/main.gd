@@ -91,6 +91,8 @@ func _ready() -> void:
 		add_child(discovery)
 		discovery.rooms_changed.connect(menu.update_rooms)
 		session.discovery = discovery
+	if not auto_test and not bool(Profile.data.get("onboarded", false)):
+		menu.onboarding()
 	if "--smoke" in args:
 		test_ticks = 180
 		start_local(test_mode, test_arena, true)
@@ -534,6 +536,8 @@ func _process(delta: float) -> void:
 
 
 func leave() -> void:
+	if is_instance_valid(puzzle):
+		puzzle.queue_free()
 	scheduled = EventSchedule.new()
 	podium = false
 	running = false

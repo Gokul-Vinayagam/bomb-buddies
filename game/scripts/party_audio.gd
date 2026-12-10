@@ -49,6 +49,8 @@ func synth(kind: String, frequency: float = 440.0) -> AudioStreamWAV:
 
 
 func play_sound(kind: String, pos: Vector3) -> void:
+	if float(Profile.data["master"]) * float(Profile.data["sfx"]) <= 0:
+		return
 	var voice := voices[voice_index % voices.size()]
 	voice_index += 1
 	voice.position = pos
@@ -61,6 +63,9 @@ func play_sound(kind: String, pos: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	if float(Profile.data["master"]) * float(Profile.data["music"]) <= 0:
+		music.stop()
+		return
 	music_timer += delta
 	if music_timer < lerpf(0.24, 0.16, danger):
 		return

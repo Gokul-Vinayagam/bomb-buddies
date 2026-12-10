@@ -49,3 +49,17 @@ Implemented: earned-coin catalog with existing-hat ownership migration and no du
 Tests: full checks pass: **30 GUT tests / 306 assertions**, 18 simulations, **45** layouts (including three puzzle screens), three native six-player summit tests. Desktop Compatibility/Mesa rendering passes six modes, replay state/authority preservation, animation/ragdoll/rope and quality budgets. Known unsupported V-sync warning retained. Environment resume yielded two zero-filled test files and six screenshots; restored their tracked versions, reapplied test changes and reran the complete checks rather than treating damaged files as evidence.
 
 Remaining validation: more specific trail/puzzle interaction/replay-pose checks will run with the final rendering pass. Human UX, subjective polish, phone effects cost and touch feedback are **UNVERIFIED**. These are procedural stylized visuals, not a claim of final art approval.
+
+## Phase 5 — touch editing, safe areas and comfort
+
+Changed: controls.gd, comfort.gd, menu.gd, main.gd, repair_panel.gd, buddy_view.gd, explosion_view.gd, world_view.gd, party_audio.gd and layout/GUT tests; screenshots refreshed.
+
+Implemented: arbitrary drag placement of joystick and individual action buttons in the usable gameplay area, normalized persisted layouts, overlap rejection, reset and handedness mirroring. Existing action-grid order remains supported. Touch input consumes action events to prevent duplicate emotes, independent fingers retain their own held actions, and background/focus loss clears held input. All four Android safe-area margins apply to HUD and repair panels. Added first-use/help instructions, haptic toggle, reduced motion/flashes and camera-shake toggle; zero audio volume now truly mutes. Settings scroll, and puzzle panels use opaque centralized palette backgrounds.
+
+Verification: **33 GUT tests / 319 assertions**, 18 simulations, three native six-player summit tests and **50 layouts** pass. Synthetic touch drag, simultaneous joystick/two actions, independent release/focus reset, normalized serialization and safe-area conversion pass. Actual desktop rendered layout/animation/rope/ragdoll/replay/quality checks pass, retaining the V-sync driver warning. Visual inspection found transparent puzzle backgrounds obscuring text; corrected to opaque palette panels before rerunning. A button-grid minimum-size clipping regression was also fixed and retested.
+
+Hardware remains **UNVERIFIED**: real multi-touch/emulated mouse behavior, gesture navigation/cutouts, saved layouts across Android lifecycle, comfort and ergonomics.
+
+## Publishing status update
+
+User explicitly approved public repository creation at action time. Two browser submissions (including one fresh reload) returned GitHub's “Something went wrong!”; subsequent connector lookup returned 404. Approval is no longer the blocker. Repository creation is failing at GitHub; push, remote Actions, release and Pages are not verified.

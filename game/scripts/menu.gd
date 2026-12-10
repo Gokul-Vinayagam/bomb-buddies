@@ -79,13 +79,15 @@ func _ready() -> void:
 func _safe_area() -> void:
 	if OS.get_name() != "Android":
 		return
-	var safe := DisplayServer.get_display_safe_area()
-	var screen := DisplayServer.screen_get_size()
-	var scale_factor := get_viewport().get_visible_rect().size.x / float(maxi(screen.x, 1))
-	shell.add_theme_constant_override("margin_left", int(safe.position.x * scale_factor) + 20)
-	shell.add_theme_constant_override(
-		"margin_right", int((screen.x - safe.end.x) * scale_factor) + 20
+	var margins := Comfort.safe_margins(
+		DisplayServer.get_display_safe_area(),
+		DisplayServer.screen_get_size(),
+		get_viewport().get_visible_rect().size
 	)
+	for index: int in range(4):
+		shell.add_theme_constant_override(
+			"margin_" + ["left", "top", "right", "bottom"][index], int(margins[index])
+		)
 
 
 func clear() -> void:
@@ -120,7 +122,7 @@ func button_at(parent: Node, text: String, callback: Callable) -> Button:
 	button.pressed.connect(callback)
 	button.button_down.connect(
 		func() -> void:
-			Input.vibrate_handheld(18)
+			Comfort.haptic(18)
 			button.modulate = Palette.TEAL
 	)
 	button.button_up.connect(func() -> void: button.modulate = Palette.WHITE)
@@ -199,9 +201,15 @@ func lobby(note: String = "") -> void:
 	status = label_at(right, note, 16)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spacer(content)
-	label_at(content, "OFFLINE PARTY  /  4–6 buddies  /  No account needed", 16)
+	var footer := HBoxContainer.new()
+	content.add_child(footer)
+	var footer_label := label_at(footer, "OFFLINE PARTY / 4–6 buddies / No account", 16)
+	footer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button_at(footer, "HOW TO PLAY", onboarding)
 	content.modulate.a = 0
-	create_tween().tween_property(content, "modulate:a", 1.0, 0.2)
+	create_tween().tween_property(
+		content, "modulate:a", 1.0, 0.0 if Comfort.enabled("reduced_motion", false) else 0.2
+	)
 
 
 func update_rooms(rooms: Dictionary) -> void:
@@ -224,15 +232,21 @@ func update_rooms(rooms: Dictionary) -> void:
 
 func settings() -> void:
 	clear()
-	label_at(content, "MAKE YOURSELF COMFORTABLE", 32)
+	label_at(content, "MAKE YOURSELF COMFORTABLE", 28)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var options := VBoxContainer.new()
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(options)
 	for key: String in ["master", "music", "sfx"]:
-		label_at(content, key.capitalize(), 18)
+		label_at(options, key.capitalize(), 18)
 		var slider := HSlider.new()
 		slider.min_value = 0.0
 		slider.max_value = 1.0
 		slider.step = 0.05
 		slider.value = float(Profile.data[key])
-		content.add_child(slider)
+		options.add_child(slider)
 		slider.value_changed.connect(
 			func(value: float) -> void:
 				Profile.data[key] = value
@@ -242,7 +256,7 @@ func settings() -> void:
 	for item: String in ["Auto", "Low", "Medium", "High"]:
 		quality.add_item(item)
 	quality.select(["Auto", "Low", "Medium", "High"].find(str(Profile.data["quality"])))
-	content.add_child(quality)
+	options.add_child(quality)
 	quality.item_selected.connect(
 		func(index: int) -> void:
 			Profile.data["quality"] = ["Auto", "Low", "Medium", "High"][index]
@@ -251,14 +265,30 @@ func settings() -> void:
 	var handed := CheckButton.new()
 	handed.text = "Swap touch control sides"
 	handed.button_pressed = bool(Profile.data["left_handed"])
-	content.add_child(handed)
+	options.add_child(handed)
 	handed.toggled.connect(
 		func(value: bool) -> void:
 			Profile.data["left_handed"] = value
+			if PartyControls.valid_positions(Profile.data.get("touch_positions", {})):
+				for pair: Array in Profile.data["touch_positions"].values():
+					pair[0] = 1.0 - float(pair[0])
 			Profile.save()
 	)
 	button_at(content, "Reposition touch buttons", touch_settings)
-	spacer(content)
+	for setting: Array in [
+		["haptics", "Haptic feedback", true],
+		["camera_shake", "Camera shake", true],
+		["reduced_motion", "Reduce motion and flashes", false]
+	]:
+		var toggle := CheckButton.new()
+		toggle.text = setting[1]
+		toggle.button_pressed = bool(Profile.data.get(setting[0], setting[2]))
+		options.add_child(toggle)
+		toggle.toggled.connect(
+			func(value: bool) -> void:
+				Profile.data[setting[0]] = value
+				Profile.save()
+		)
 	button_at(content, "BACK TO PARTY", lobby)
 
 
@@ -338,7 +368,6 @@ func match_hud(mode: int) -> void:
 	)
 	message = label_at(content, HINTS[mode], 18)
 	debug_label = label_at(content, "", 14)
-	spacer(content)
 
 
 func results(text: String, won: bool) -> void:
@@ -426,41 +455,56 @@ func export_logs() -> void:
 		)
 
 
-func touch_settings(selected: int = -1) -> void:
+func touch_settings() -> void:
 	clear()
-	label_at(content, "TOUCH BUTTON POSITIONS", 32)
-	label_at(content, "Tap a button, then its destination to swap positions.", 18)
-	label_at(content, "The preview uses the same action grid as the game.", 18)
-	var order: Array = Profile.data.get("touch_order", [0, 1, 2, 3]).duplicate()
-	var center := CenterContainer.new()
-	content.add_child(center)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	center.add_child(grid)
-	for position_index: int in range(4):
-		var title: String = ["JUMP", "THROW", "GRAB / TASK", "EMOTE"][int(order[position_index])]
-		var position_button := button_at(
-			grid,
-			("SELECTED: " if selected == position_index else "") + title,
-			func() -> void:
-				if selected < 0:
-					touch_settings(position_index)
-				else:
-					var old: int = order[selected]
-					order[selected] = order[position_index]
-					order[position_index] = old
-					Profile.data["touch_order"] = order
-					Profile.save()
-					touch_settings()
-		)
-		position_button.custom_minimum_size = Vector2(220, 80)
-	spacer(content)
+	label_at(content, "DRAG YOUR TOUCH CONTROLS", 28)
+	label_at(
+		content,
+		"Drag any button or joystick. Positions save automatically. Overlaps snap back.",
+		18
+	)
+	var preview := PartyControls.new()
+	preview.editing = true
+	content.add_child(preview)
+	preview.use_positions(Profile.data.get("touch_positions", PartyControls.DEFAULT_POSITIONS))
+	preview.layout_changed.connect(
+		func(layout: Dictionary) -> void:
+			Profile.data["touch_positions"] = layout
+			if not Profile.save():
+				show_issue("Could not save your touch layout. Check free storage.")
+	)
 	button_at(
 		content,
 		"Reset positions",
 		func() -> void:
+			Profile.data.erase("touch_positions")
 			Profile.data["touch_order"] = [0, 1, 2, 3]
 			Profile.save()
 			touch_settings()
 	)
 	button_at(content, "BACK", settings)
+
+
+func onboarding() -> void:
+	clear()
+	label_at(content, "GET YOUR PARTY STARTED", 30)
+	for line: String in [
+		"1. Enable one phone's hotspot. Connect the other phones to it. Internet is not needed.",
+		"2. One buddy taps HOST LOCAL ROOM. Others tap a nearby room or enter its code/IP.",
+		"3. With 4–6 buddies connected, turn off bots for a human-only match. The host starts.",
+		"Move with the joystick. Jump gaps, grab bombs/tasks and throw. Drag your controls in Settings.",
+		"Chained Climb: gather on each platform before advancing. Every buddy must land at the summit.",
+		"Repairs: match wiring labels or sort fuses from 1 to 6. Wait for host confirmation.",
+		"No response? Check Wi-Fi IP, VPN and hotspot isolation. Export logs for help."
+	]:
+		var instruction := label_at(content, line, 18)
+		instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	spacer(content)
+	button_at(
+		content,
+		"LET'S PLAY",
+		func() -> void:
+			Profile.data["onboarded"] = true
+			Profile.save()
+			lobby()
+	)

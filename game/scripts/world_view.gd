@@ -239,8 +239,12 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 func boom(event: Dictionary) -> void:
 	explosions[effect_index % explosions.size()].trigger(event["p"], int(event.get("type", 0)))
 	effect_index += 1
-	shake = Feel.CAMERA_SHAKE
-	hit_stop = Feel.HIT_STOP
+	shake = (
+		Feel.CAMERA_SHAKE
+		if Comfort.enabled("camera_shake") and not Comfort.enabled("reduced_motion", false)
+		else 0.0
+	)
+	hit_stop = 0.0 if Comfort.enabled("reduced_motion", false) else Feel.HIT_STOP
 	for slot: int in range(buddies.size()):
 		var distance := buddies[slot].position.distance_to(event["p"])
 		if distance < (5.5 if int(event.get("type", 0)) == 5 else 3.5):

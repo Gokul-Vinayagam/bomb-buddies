@@ -106,6 +106,8 @@ func ball(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 
 
 func animate(delta: float, velocity: Vector3, alive: bool, facing: Vector3) -> void:
+	if Comfort.enabled("reduced_motion", false):
+		delta *= 0.25
 	phase += delta
 	if last_vertical < -1.0 and absf(velocity.y) < 0.1:
 		landing_squash = 0.22

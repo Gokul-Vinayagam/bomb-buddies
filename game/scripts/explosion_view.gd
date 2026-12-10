@@ -70,7 +70,12 @@ func _process(delta: float) -> void:
 	age += delta
 	ring.scale = Vector3.ONE * (0.5 + age * 9)
 	flash.scale = Vector3.ONE * maxf(0.01, 3.0 - age * 12)
-	flash.visible = age < 0.25 and not splash and not celebration
+	flash.visible = (
+		age < 0.25
+		and not splash
+		and not celebration
+		and not Comfort.enabled("reduced_motion", false)
+	)
 	ring.visible = not celebration
 	if age >= Feel.EXPLOSION_LIFE:
 		active = false

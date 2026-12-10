@@ -1,7 +1,12 @@
 class_name PartyControls
-extends HBoxContainer
+extends Container
 
 signal emote_requested
+signal layout_changed(layout: Dictionary)
+
+const DEFAULT_POSITIONS := {
+	"0": [0.02, 1.0], "1": [0.72, 0.65], "2": [1.0, 0.65], "3": [0.72, 1.0], "4": [1.0, 1.0]
+}
 
 var axis := Vector2.ZERO
 var held_buttons := 0
@@ -13,10 +18,17 @@ var emote_index := 0
 var action_buttons: Array[Button] = []
 var action_fingers: Dictionary = {}
 var action_grid: GridContainer
+var editing := false
+var positions: Dictionary = {}
+var edit_index := -1
+var edit_pointer := -1
+var edit_start: Array = []
+var edit_offset := Vector2.ZERO
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 20)
+	custom_minimum_size = Vector2(480, 250)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stick = Control.new()
 	stick.custom_minimum_size = Vector2(180, 170)
 	stick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,22 +53,28 @@ func _ready() -> void:
 					emote_requested.emit()
 				else:
 					held_buttons |= bits[i]
-				Input.vibrate_handheld(15)
+				Comfort.haptic(15)
 		)
 		b.button_up.connect(func() -> void: held_buttons &= ~bits[i])
 	apply_layout(Profile.data.get("touch_order", [0, 1, 2, 3]))
 	if bool(Profile.data["left_handed"]):
 		move_child(actions, 0)
+	if valid_positions(Profile.data.get("touch_positions", {})):
+		use_positions(Profile.data["touch_positions"])
+	queue_sort()
 
 
 func _draw_stick() -> void:
-	var center := stick.size * Vector2(0.25, 0.5)
+	var center := stick.size * 0.5
 	stick.draw_circle(center, 65, Palette.PANEL)
 	stick.draw_arc(center, 65, 0, TAU, 48, Palette.TEAL, 3, true)
 	stick.draw_circle(center + axis * 38, 24, Palette.TEAL)
 
 
 func _input(event: InputEvent) -> void:
+	if editing:
+		edit_event(event)
+		return
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event
 		if touch.pressed:
@@ -68,7 +86,9 @@ func _input(event: InputEvent) -> void:
 						action_fingers[touch.index] = [
 							Motion.JUMP_BIT, Motion.THROW_BIT, Motion.GRAB_BIT
 						][index]
-					Input.vibrate_handheld(15)
+					Comfort.haptic(15)
+					get_viewport().set_input_as_handled()
+					return
 		else:
 			action_fingers.erase(touch.index)
 		if touch.pressed and finger == -1 and stick.get_global_rect().has_point(touch.position):
@@ -119,3 +139,130 @@ func apply_layout(order: Array) -> void:
 		return
 	for position_index: int in range(4):
 		action_grid.move_child(action_buttons[int(order[position_index])], position_index)
+
+
+static func valid_positions(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != 5:
+		return false
+	for index: int in range(5):
+		var pair: Variant = value.get(str(index))
+		if not pair is Array or pair.size() != 2:
+			return false
+		for coordinate: Variant in pair:
+			if not (coordinate is float or coordinate is int) or not is_finite(float(coordinate)):
+				return false
+	return true
+
+
+func use_positions(value: Dictionary) -> void:
+	positions = (
+		value.duplicate(true) if valid_positions(value) else DEFAULT_POSITIONS.duplicate(true)
+	)
+	for button: Button in action_buttons:
+		if button.get_parent() != self:
+			button.reparent(self)
+	action_grid.hide()
+	queue_sort()
+
+
+func controls_list() -> Array[Control]:
+	var result: Array[Control] = [stick]
+	for button: Button in action_buttons:
+		result.append(button)
+	return result
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		reset_input()
+	if what != NOTIFICATION_SORT_CHILDREN or not is_instance_valid(stick):
+		return
+	if positions.is_empty():
+		var left_handed := bool(Profile.data["left_handed"])
+		var grid_size := action_grid.get_combined_minimum_size()
+		fit_child_in_rect(
+			stick,
+			Rect2(Vector2(size.x - 180 if left_handed else 0, size.y - 170), Vector2(180, 170))
+		)
+		fit_child_in_rect(
+			action_grid,
+			Rect2(
+				Vector2(0 if left_handed else size.x - grid_size.x, size.y - grid_size.y), grid_size
+			)
+		)
+	else:
+		var items := controls_list()
+		for index: int in range(items.size()):
+			var item_size := items[index].get_combined_minimum_size().max(
+				Vector2(180, 170) if index == 0 else Vector2(130, 64)
+			)
+			var pair: Array = positions[str(index)]
+			var fraction := Vector2(float(pair[0]), float(pair[1])).clamp(Vector2.ZERO, Vector2.ONE)
+			fit_child_in_rect(
+				items[index], Rect2((size - item_size).max(Vector2.ZERO) * fraction, item_size)
+			)
+	stick.queue_redraw()
+
+
+func reset_input() -> void:
+	axis = Vector2.ZERO
+	finger = -1
+	held_buttons = 0
+	action_fingers.clear()
+
+
+func move_control(index: int, local_position: Vector2) -> void:
+	var item := controls_list()[index]
+	var extent := (size - item.size).max(Vector2.ONE)
+	var fraction := (local_position / extent).clamp(Vector2.ZERO, Vector2.ONE)
+	positions[str(index)] = [fraction.x, fraction.y]
+	queue_sort()
+
+
+func edit_event(event: InputEvent) -> void:
+	var point := Vector2.ZERO
+	var pressed := false
+	var released := false
+	var dragging := false
+	var pointer := -1
+	if event is InputEventScreenTouch:
+		point = event.position
+		pressed = event.pressed
+		released = not event.pressed
+		pointer = event.index
+	elif event is InputEventScreenDrag:
+		point = event.position
+		dragging = true
+		pointer = event.index
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		point = event.position
+		pressed = event.pressed
+		released = not event.pressed
+	elif event is InputEventMouseMotion:
+		point = event.position
+		dragging = true
+	else:
+		return
+	if pressed and edit_index < 0:
+		var items := controls_list()
+		for index: int in range(items.size()):
+			if items[index].get_global_rect().has_point(point):
+				edit_index = index
+				edit_pointer = pointer
+				edit_offset = point - items[index].global_position
+				edit_start = positions[str(index)].duplicate()
+				get_viewport().set_input_as_handled()
+				break
+	elif edit_index >= 0 and pointer == edit_pointer:
+		if dragging:
+			move_control(edit_index, point - global_position - edit_offset)
+		if released:
+			var item := controls_list()[edit_index]
+			for other: Control in controls_list():
+				if other != item and item.get_rect().grow(4).intersects(other.get_rect()):
+					positions[str(edit_index)] = edit_start
+					queue_sort()
+					break
+			layout_changed.emit(positions.duplicate(true))
+			edit_index = -1
+		get_viewport().set_input_as_handled()

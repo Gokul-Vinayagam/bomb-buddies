@@ -20,7 +20,23 @@ func build(which: int, initial: int) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
 		add_theme_constant_override("margin_" + side, 36)
+	if OS.get_name() == "Android":
+		var safe := Comfort.safe_margins(
+			DisplayServer.get_display_safe_area(),
+			DisplayServer.screen_get_size(),
+			get_viewport_rect().size
+		)
+		for index: int in range(4):
+			add_theme_constant_override(
+				"margin_" + ["left", "top", "right", "bottom"][index], int(safe[index])
+			)
 	var panel := PanelContainer.new()
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Palette.PANEL
+	panel_style.set_corner_radius_all(16)
+	panel_style.border_color = Palette.TEAL
+	panel_style.set_border_width_all(2)
+	panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(panel)
 	var padding := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -160,3 +176,7 @@ func _process(delta: float) -> void:
 			feedback.text = "No confirmation yet. Check the connection, then retry."
 			for button: Button in choices:
 				button.disabled = false
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Palette.NAVY)

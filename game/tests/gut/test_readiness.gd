@@ -168,3 +168,76 @@ func test_replay_captures_scene_state_without_aliasing_authority() -> void:
 	for frame: int in range(130):
 		replay.record(0.05, sim, world)
 	assert_eq(replay.frames.size(), PartyReplay.CAPACITY)
+
+
+func test_arbitrary_control_positions_clamp_and_survive_profile_serialization() -> void:
+	var controls := PartyControls.new()
+	add_child_autofree(controls)
+	controls.size = Vector2(1000, 450)
+	controls.use_positions(PartyControls.DEFAULT_POSITIONS)
+	await get_tree().process_frame
+	controls.editing = true
+	var press := InputEventScreenTouch.new()
+	press.index = 4
+	press.pressed = true
+	press.position = controls.action_buttons[0].global_position + Vector2(10, 10)
+	controls._input(press)
+	var move := InputEventScreenDrag.new()
+	move.index = 4
+	move.position = controls.global_position + Vector2(387, 132)
+	controls._input(move)
+	await get_tree().process_frame
+	assert_almost_eq(controls.action_buttons[0].position.x, 377.0, 1.0)
+	assert_almost_eq(controls.action_buttons[0].position.y, 122.0, 1.0)
+	var released := InputEventScreenTouch.new()
+	released.index = 4
+	released.pressed = false
+	controls._input(released)
+	var decoded: Dictionary = JSON.parse_string(JSON.stringify(controls.positions))
+	assert_true(PartyControls.valid_positions(decoded))
+	controls.use_positions(decoded)
+	controls.move_control(1, Vector2(-50, 900))
+	await get_tree().process_frame
+	assert_eq(controls.action_buttons[0].position, Vector2(0, 386))
+	assert_false(PartyControls.valid_positions({"0": [0.1]}))
+
+
+func test_multiple_touch_buttons_and_stick_release_independently() -> void:
+	var controls := PartyControls.new()
+	add_child_autofree(controls)
+	controls.size = Vector2(1000, 400)
+	await get_tree().process_frame
+	for index: int in range(2):
+		var touch := InputEventScreenTouch.new()
+		touch.index = index
+		touch.pressed = true
+		touch.position = controls.action_buttons[index].get_global_rect().get_center()
+		controls._input(touch)
+	assert_true(bool(controls.sample() & Motion.JUMP_BIT))
+	assert_true(bool(controls.sample() & Motion.THROW_BIT))
+	var stick_touch := InputEventScreenTouch.new()
+	stick_touch.index = 2
+	stick_touch.pressed = true
+	stick_touch.position = controls.stick.get_global_rect().get_center()
+	controls._input(stick_touch)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 2
+	drag.position = stick_touch.position + Vector2(40, 0)
+	controls._input(drag)
+	var release := InputEventScreenTouch.new()
+	release.index = 0
+	release.pressed = false
+	controls._input(release)
+	assert_false(bool(controls.sample() & Motion.JUMP_BIT))
+	assert_true(bool(controls.sample() & Motion.THROW_BIT))
+	assert_gt(Motion.axis(controls.sample()).x, 0.5)
+	controls._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_eq(controls.sample(), 0)
+
+
+func test_safe_area_includes_top_bottom_and_invalid_fallback() -> void:
+	var margins := Comfort.safe_margins(
+		Rect2i(40, 20, 1880, 1020), Vector2i(2000, 1080), Vector2(1000, 540)
+	)
+	assert_eq(margins, Vector4(40, 30, 60, 40))
+	assert_eq(Comfort.safe_margins(Rect2i(), Vector2i.ZERO, Vector2.ONE), Vector4(20, 20, 20, 20))
