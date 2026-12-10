@@ -4,3 +4,9 @@ All authored colors belong in game/scripts/theme_colors.gd. UI must use Containe
 Never trust a peer-supplied slot, score, elapsed time or world state.
 Run tools/check.sh before commits. Report unavailable hardware checks honestly.
 Never commit signing secrets, downloaded SDKs or generated import caches.
+
+For v0.3, preserve BB1 discovery, codec v1 and existing RPC signatures; test malformed input and reconnect boundaries.
+Keep v0.2 evidence immutable. Record each phase and commit only after tools/check.sh passes.
+A Chained Climb timeout is a failure; require all six players to reach the summit.
+Never label desktop or Android-build tests as real-device tests. Release remains blocked without phone measurements.
+No Phase 8, WebRTC or internet multiplayer work. Diagnostics must exclude persistent personal/network identifiers.

@@ -1,0 +1,19 @@
+Prepared Android source and LAN plugin
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+export: begin: Exporting for Android steps: 105
+0 param: --xr_mode_regular
+1 param: --use_immersive
+export: end
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=46519 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=46519 -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Built build/BombBuddies.apk (26.9 MB)

@@ -1,0 +1,308 @@
+[
+  {
+    "mode": 0,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5400,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5413,
+        "slot": 3,
+        "snapshots": 2574
+      },
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5413,
+        "slot": 4,
+        "snapshots": 2547
+      },
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5413,
+        "slot": 5,
+        "snapshots": 2556
+      },
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5413,
+        "slot": 2,
+        "snapshots": 2557
+      },
+      {
+        "mode": 0,
+        "winner": 0,
+        "tick": 5412,
+        "slot": 1,
+        "snapshots": 2562
+      }
+    ],
+    "udp_packets": 42433,
+    "udp_dropped": 2053
+  },
+  {
+    "mode": 1,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3000,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3012,
+        "slot": 3,
+        "snapshots": 1422
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3013,
+        "slot": 5,
+        "snapshots": 1427
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3012,
+        "slot": 4,
+        "snapshots": 1411
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3012,
+        "slot": 1,
+        "snapshots": 1417
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3013,
+        "slot": 2,
+        "snapshots": 1414
+      }
+    ],
+    "udp_packets": 22292,
+    "udp_dropped": 1079
+  },
+  {
+    "mode": 2,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5400,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5412,
+        "slot": 3,
+        "snapshots": 2579
+      },
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5413,
+        "slot": 5,
+        "snapshots": 2546
+      },
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5413,
+        "slot": 4,
+        "snapshots": 2535
+      },
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5413,
+        "slot": 1,
+        "snapshots": 2544
+      },
+      {
+        "mode": 2,
+        "winner": -1,
+        "tick": 5412,
+        "slot": 2,
+        "snapshots": 2570
+      }
+    ],
+    "udp_packets": 40641,
+    "udp_dropped": 1955
+  },
+  {
+    "mode": 3,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 904,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 917,
+        "slot": 3,
+        "snapshots": 435
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 916,
+        "slot": 4,
+        "snapshots": 433
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 916,
+        "slot": 5,
+        "snapshots": 418
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 917,
+        "slot": 1,
+        "snapshots": 426
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 916,
+        "slot": 2,
+        "snapshots": 427
+      }
+    ],
+    "udp_packets": 5311,
+    "udp_dropped": 258
+  },
+  {
+    "mode": 4,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5400,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5412,
+        "slot": 4,
+        "snapshots": 2551
+      },
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5412,
+        "slot": 5,
+        "snapshots": 2555
+      },
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5412,
+        "slot": 3,
+        "snapshots": 2551
+      },
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5412,
+        "slot": 1,
+        "snapshots": 2533
+      },
+      {
+        "mode": 4,
+        "winner": 3,
+        "tick": 5413,
+        "slot": 2,
+        "snapshots": 2560
+      }
+    ],
+    "udp_packets": 41981,
+    "udp_dropped": 2024
+  },
+  {
+    "mode": 5,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2851,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2863,
+        "slot": 3,
+        "snapshots": 1352
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2864,
+        "slot": 4,
+        "snapshots": 1327
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2864,
+        "slot": 5,
+        "snapshots": 1334
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2864,
+        "slot": 1,
+        "snapshots": 1354
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 2864,
+        "slot": 2,
+        "snapshots": 1341
+      }
+    ],
+    "udp_packets": 19598,
+    "udp_dropped": 945
+  }
+]
