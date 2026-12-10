@@ -8,6 +8,12 @@ signal notice(text: String)
 signal host_lost
 signal roster_changed(count: int)
 
+const CONNECTION_HELP := (
+	"Room did not respond. Connect every phone to the same hotspot, then check the code/IP. "
+	+ "Guest/client isolation, a VPN or a firewall may block peers; try another hotspot. "
+	+ "Internet is not required."
+)
+
 var looks: Array = []
 var port := 47778
 var peer: ENetMultiplayerPeer
@@ -41,7 +47,8 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(
 		func() -> void:
 			close()
-			notice.emit("Could not reach that room. Check the hotspot and try again.")
+			DiagnosticsService.record("connection_failure", CONNECTION_HELP)
+			notice.emit(CONNECTION_HELP)
 	)
 	multiplayer.server_disconnected.connect(
 		func() -> void:
@@ -54,6 +61,7 @@ func host() -> Error:
 	close()
 	peer = ENetMultiplayerPeer.new()
 	var result := peer.create_server(port, 5, 3)
+	DiagnosticsService.record("enet_bind", "UDP port=%d result=%d" % [port, result])
 	if result != OK:
 		return result
 	multiplayer.multiplayer_peer = peer
@@ -77,8 +85,11 @@ func join(address: String) -> Error:
 		return ERR_INVALID_PARAMETER
 	peer = ENetMultiplayerPeer.new()
 	var result := peer.create_client(address, port, 3)
+	DiagnosticsService.record("enet_connect", "%s:%d result=%d" % [address, port, result])
 	if result == OK:
 		multiplayer.multiplayer_peer = peer
+		if discovery != null:
+			discovery.scanning = false
 	return result
 
 
@@ -94,10 +105,8 @@ func _connected() -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func register_guest(uuid: String, token: String, guest_name: String, look: Dictionary = {}) -> void:
-	if not hosting or uuid.length() != 32 or token.length() != 64:
-		return
 	var sender := multiplayer.get_remote_sender_id()
-	if members.has(sender):
+	if not _valid_identity(sender, uuid, token):
 		return
 	var slot := -1
 	var now := Time.get_ticks_msec()
@@ -107,9 +116,15 @@ func register_guest(uuid: String, token: String, guest_name: String, look: Dicti
 	if reservations.has(uuid):
 		var reservation: Dictionary = reservations[uuid]
 		if str(reservation["token"]) != token:
+			refused.rpc_id(
+				sender, "Reconnect identity did not match. Rejoin after the reserved slot expires."
+			)
 			return
 		slot = int(reservation["slot"])
 		reservations.erase(uuid)
+		if active and (sim == null or slot >= sim.players.size()):
+			refused.rpc_id(sender, "The host started a smaller party. Join the next match.")
+			return
 	elif active:
 		refused.rpc_id(sender, "Match in progress. Join the next party.")
 		return
@@ -146,6 +161,18 @@ func register_guest(uuid: String, token: String, guest_name: String, look: Dicti
 			sim.players.size(),
 			appearances()
 		)
+
+
+func _valid_identity(sender: int, uuid: String, token: String) -> bool:
+	if not hosting or uuid.length() != 32 or token.length() != 64 or members.has(sender):
+		return false
+	for member: Dictionary in members.values():
+		if str(member["uuid"]) == uuid:
+			refused.rpc_id(
+				sender, "This installation is already connected. Close its other session."
+			)
+			return false
+	return true
 
 
 @rpc("authority", "call_remote", "reliable", 0)
@@ -282,7 +309,8 @@ func _process(delta: float) -> void:
 		ping.rpc_id(1, Time.get_ticks_msec())
 	if connect_elapsed > 8 and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		close()
-		notice.emit("Room did not respond. Try again on the same hotspot.")
+		DiagnosticsService.record("connection_timeout", CONNECTION_HELP)
+		notice.emit(CONNECTION_HELP)
 
 
 func _disconnected(id: int) -> void:
@@ -319,6 +347,9 @@ func close() -> void:
 	hosting = false
 	active = false
 	connect_elapsed = 0
+	ping_clock = 0.0
+	snapshots = SnapshotBuffer.new()
+	looks.clear()
 	members.clear()
 	reservations.clear()
 	latest.clear()
@@ -326,6 +357,8 @@ func close() -> void:
 	sent.clear()
 	if discovery != null:
 		discovery.hosting = false
+		discovery.scanning = true
+		discovery.scan_elapsed = 0.0
 
 
 @rpc("any_peer", "call_remote", "reliable", 0)
@@ -349,3 +382,12 @@ func appearances() -> Array:
 	for member: Dictionary in members.values():
 		result[int(member["slot"])] = BuddyAppearance.sanitize(member.get("look", {}))
 	return result
+
+
+func compact_members() -> void:
+	# Pre-round reservations refer to the old roster, not this smaller match.
+	reservations.clear()
+	var next_slot := 0
+	for id: int in members:
+		members[id]["slot"] = next_slot
+		next_slot += 1

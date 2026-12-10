@@ -106,13 +106,20 @@ static func decode(bytes: PackedByteArray, history: Dictionary) -> Dictionary:
 	var baseline := b.get_u32()
 	var count := b.get_u8()
 	var mask := b.get_u8()
-	if count < 4 or count > 6 or mask > 63:
+	if count < 4 or count > 6 or mask >= 1 << count:
 		return {}
 	var records: Array = []
 	if baseline != 0:
 		if not history.has(baseline):
 			return {}
+		if not history[baseline] is Dictionary or not history[baseline].get("records") is Array:
+			return {}
 		records = history[baseline]["records"].duplicate()
+		if records.size() != count:
+			return {}
+		for record: Variant in records:
+			if not record is PackedByteArray or record.size() != PLAYER_BYTES:
+				return {}
 	else:
 		if mask != (1 << count) - 1:
 			return {}

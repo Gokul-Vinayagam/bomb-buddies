@@ -109,14 +109,15 @@ func host_room() -> void:
 	if error != OK:
 		menu.status.text = "Could not open a room (%d). Try again." % error
 		return
-	var address := "127.0.0.1"
-	for ip: String in IP.get_local_addresses():
-		if ip.begins_with("192.168.") or ip.begins_with("172.") or ip.begins_with("10."):
-			address = ip
-			break
-	var code := RoomCode.encode(address)
+	var addresses := LanAddresses.candidates(DiagnosticsService.interfaces())
+	var options: Array[String] = []
+	for entry: Dictionary in addresses.slice(0, 3):
+		var address := str(entry["ipv4"])
+		options.append("%s: %s · %s" % [entry["interface"], address, RoomCode.encode(address)])
 	menu.status.text = (
-		"Room open · %s%s" % [address, " · Code " + code if not code.is_empty() else ""]
+		"Room open. Share the IP/code for your hotspot.\n" + "\n".join(options)
+		if not options.is_empty()
+		else "Room open, but no LAN IPv4 was found. Enable a hotspot or join Wi-Fi, then reopen the room."
 	)
 	menu.start_button.text = "START PARTY"
 
@@ -125,7 +126,9 @@ func join_room(value: String) -> void:
 	var address := (
 		RoomCode.decode(value) if value.length() in [4, 8] and not "." in value else value
 	)
-	DiagnosticsService.record("join", "input=%s address=%s" % [value, address])
+	DiagnosticsService.record(
+		"room_code_or_ip", "decoded=%s valid=%s" % [address, address.is_valid_ip_address()]
+	)
 	var error := session.join(address)
 	menu.status.text = (
 		"Finding your buddies…" if error == OK else "Enter a valid room code or local IP address."
@@ -142,10 +145,7 @@ func start_local(mode: int, arena: int, bots: bool) -> void:
 	var count := 6
 	if not bots:
 		count = session.members.size()
-		var next_slot := 0
-		for id: int in session.members:
-			session.members[id]["slot"] = next_slot
-			next_slot += 1
+		session.compact_members()
 	create_match(mode, arena, 0, count)
 	is_saboteur = sim.saboteur == 0
 	if session.hosting:
@@ -465,6 +465,9 @@ func _process(delta: float) -> void:
 	if diagnostic != null:
 		diagnostic.metrics = {
 			"ping_ms": net.ping_ms,
+			"rtt_available": net.clock_ready,
+			"snapshot_gaps": net.lost,
+			"snapshots_received": net.received,
 			"jitter_ms": net.jitter_ms,
 			"snapshot_loss_percent": 100.0 * net.lost / maxi(1, net.lost + net.received)
 		}

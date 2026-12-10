@@ -19,3 +19,13 @@ Implemented: allowlisted model/Android/version/timestamp metadata, Wi-Fi state a
 Verification: formatter/linter/palette/profile/codec and **18** mode/arena checks pass; GUT **19 tests / 198 assertions**, **30** layouts pass. Android Java compilation, **v2 signature**, version **0.3.0-dev / 3**, APK contents and exported-resource desktop boot pass. Fixed two development failures before passing: unsupported Godot 4.3 rendering-method API and noisy malformed-JSON handling. Export previously returned success despite script errors; build now uses the checked Godot runner and a bounded export timeout. Fresh export after corrections passes.
 
 Still requires phones: native readings, Wi-Fi disabled/permission denial, pause/resume, asynchronous failure banners, chooser/recipient access, thermal and battery trends. No hardware gate passed. APK size/performance will be recorded for the final build.
+
+## Phase 2 — bounded LAN discovery and session correctness
+
+Changed: discovery.gd, lan_addresses.gd, session.gd, packet_codec.gd, main.gd and test_readiness.gd. Wi-Fi/ethernet addresses are ranked ahead of virtual interfaces and host UI lists up to three IP/code choices. Only actual local prefixes are scanned, at most **16 targets per scan**, with 5-second backoff after 30 seconds; probing stops on client connect. Rooms are bounded to 16 and malformed announcements rejected. Default routes refresh from cached Android diagnostics. Manual IP/eight-character room code remains the fallback outside scanned /24 ranges; codes cannot bypass client isolation. Failure text explains possible causes without claiming a diagnosis.
+
+Fixed stale host clock/loss state after close, invalid delta masks and baseline record counts, duplicate installation registration and obsolete pre-round slot reservations. Existing BB1 announcement format, packet version/record layout and RPC signatures/channels retained.
+
+Tests: formatter/linter and full checks pass, **25 GUT tests / 277 assertions**, 18 pure mode/arena runs, 30 layouts. Real UDP no-broadcast/no-gateway discovery passes. Actual host plus five clients joined via room code without discovery under impairment: **1,983 packets, 112 deliberately dropped**, all six slots/winners agreed, host terminal tick 360. Reconnect recovered slot 1; host-loss returned all five clients. This short regression is supplemented by the baseline full six-mode run; final full-network runs remain scheduled. Mixed-version process validation remains pending.
+
+Hardware: all offline hotspot, isolation, VPN/interface selection, four-to-six phone joins, RTT/jitter/loss and reconnection measurements **UNVERIFIED**. Subnet probing deliberately does not scan an entire /16; use the displayed interface IP/code when needed.
