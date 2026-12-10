@@ -82,3 +82,36 @@ func test_connected_discovery_sends_no_probes() -> void:
 	discovery.scanning = false
 	discovery._process(1.0)
 	assert_eq(discovery.targets_sent, 0)
+
+
+func test_climb_reset_clears_stale_targets_and_impulses() -> void:
+	var sim := MatchSim.new()
+	sim.setup(2, 0, 6)
+	sim.bot_targets[0] = 23
+	sim.players[0]["impulse"] = Vector3(20, 20, 20)
+	sim.checkpoint = 4
+	sim.eliminate(0)
+	assert_true(sim.bot_targets.is_empty())
+	assert_eq(sim.task_progress, 4)
+	assert_eq(sim.players[0]["impulse"], Vector3.ZERO)
+	assert_eq(sim.players[0]["p"], ArenaMap.climb_target(3, 0))
+
+
+func test_climb_cannot_win_in_midair_or_by_timeout() -> void:
+	var sim := MatchSim.new()
+	sim.setup(2, 0, 6)
+	sim.task_progress = 23
+	for slot: int in range(6):
+		sim.players[slot]["p"] = ArenaMap.climb_target(23, slot)
+		sim.players[slot]["ground"] = false
+	sim.step_rope()
+	assert_false(sim.over)
+	for slot: int in range(6):
+		sim.players[slot]["ground"] = true
+	sim.step_rope()
+	assert_eq(sim.winner, 0)
+	var timeout := MatchSim.new()
+	timeout.setup(2, 0, 6)
+	timeout.duration = 1
+	timeout.step([0, 0, 0, 0, 0, 0])
+	assert_eq(timeout.winner, -1)

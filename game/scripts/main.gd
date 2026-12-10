@@ -365,7 +365,11 @@ func finish_match() -> void:
 		(
 			"Buddy %s takes the podium!" % Palette.MARKERS[maxi(sim.winner, 0)]
 			if sim.winner >= 0
-			else "A spectacular draw!"
+			else (
+				"The climb timed out — bring every buddy to the summit!"
+				if sim.mode == 2
+				else "A spectacular draw!"
+			)
 		),
 		won
 	)
@@ -376,6 +380,17 @@ func finish_match() -> void:
 		)
 	)
 	if auto_test:
+		if sim.mode == 2 and (session.hosting or session.peer == null):
+			var summit: Array = []
+			for player: Dictionary in sim.players:
+				summit.append(
+					{
+						"slot": player["id"],
+						"height": Vector3(player["p"]).y,
+						"ground": player["ground"]
+					}
+				)
+			print("CLIMB_SUMMIT ", JSON.stringify(summit))
 		if not session.hosting and session.peer != null and session.snapshots.received < 10:
 			push_error("Too few snapshots")
 			get_tree().quit(2)

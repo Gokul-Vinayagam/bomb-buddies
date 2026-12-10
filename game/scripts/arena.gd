@@ -35,3 +35,9 @@ static func spawn(slot: int) -> Vector3:
 static func hazard(arena: int, tick: int) -> Vector3:
 	var t := tick / 60.0
 	return Vector3(sin(t * 0.7) * 7.0, 0.45, cos(t * (0.5 + arena * 0.1)) * 7.0)
+
+
+static func climb_target(stage: int, slot: int) -> Vector3:
+	var angle := clampi(stage, 0, 23) * PI / 2.0
+	var offset := Vector3((slot % 3 - 1) * 0.8, 0, (slot / 3 - 0.5) * 0.8)
+	return Vector3(cos(angle) * 3.5, stage * 1.15 + 0.75, sin(angle) * 3.5) + offset

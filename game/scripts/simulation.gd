@@ -69,7 +69,7 @@ func step(inputs: Array[int]) -> void:
 		Motion.step(p, inputs[slot], surfaces)
 		if bool(p["alive"]):
 			var pressed := inputs[slot] & ~int(p["last_buttons"])
-			if pressed & Motion.GRAB_BIT:
+			if pressed & Motion.GRAB_BIT and mode != 2:
 				grab_or_punch(slot)
 			if pressed & Motion.THROW_BIT:
 				throw_bomb(slot)
@@ -108,8 +108,18 @@ func eliminate(slot: int) -> void:
 		return
 	if mode == 2:
 		for buddy: Dictionary in players:
-			buddy["p"] = ArenaMap.spawn(int(buddy["id"])) + Vector3.UP * checkpoint
+			buddy["p"] = (
+				ArenaMap.climb_target(int(checkpoint) - 1, int(buddy["id"]))
+				if checkpoint > 0
+				else ArenaMap.spawn(int(buddy["id"]))
+			)
 			buddy["v"] = Vector3.ZERO
+			buddy["impulse"] = Vector3.ZERO
+			buddy["ground"] = false
+			buddy["last_buttons"] = 0
+		bot_targets.clear()
+		task_progress = int(checkpoint)
+		events.append({"kind": "climb_reset", "tick": tick, "stage": task_progress})
 		return
 	players[slot]["alive"] = false
 	if mode == 5:
@@ -327,12 +337,19 @@ func step_hot_bomb() -> void:
 
 
 func step_rope() -> void:
-	# Native PinJoint3D constraints are advanced by the authoritative RopeRig.
-	var minimum := INF
+	# The native rope remains authoritative; progression requires every player to land.
 	for p: Dictionary in players:
-		minimum = minf(minimum, Vector3(p["p"]).y)
-	if minimum > 26.0:
+		var target := ArenaMap.climb_target(task_progress, int(p["id"]))
+		if not bool(p["ground"]) or Vector3(p["p"]).y < target.y - 0.1:
+			return
+		if Vector2(Vector3(p["p"]).x - target.x, Vector3(p["p"]).z - target.z).length() > 1.0:
+			return
+	if task_progress == 23:
 		finish(0)
+	else:
+		task_progress += 1
+		if task_progress % 4 == 0:
+			checkpoint = float(task_progress)
 
 
 func step_water(inputs: Array[int]) -> void:

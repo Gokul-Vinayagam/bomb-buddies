@@ -14,7 +14,7 @@ from net_sim import Proxy
 ROOT = Path(__file__).resolve().parents[1]
 
 
-async def match(godot, mode, ticks, stress, room_code=False):
+async def match(godot, mode, ticks, stress, room_code=False, client_project=None):
     proxies = []
     children = []
     logs = []
@@ -24,7 +24,7 @@ async def match(godot, mode, ticks, stress, room_code=False):
             handle = log.open('w')
             env = os.environ.copy()
             env['XDG_DATA_HOME'] = str(Path(temp) / role)
-            command = [godot, '--headless', '--path', str(ROOT / 'game'), '--max-fps', '60', '--', '--integration', f'--mode={mode}', f'--ticks={ticks}', f'--identity={role}', *extra]
+            command = [godot, '--headless', '--path', str(Path(client_project) if client_project and role != 'host' else ROOT / 'game'), '--max-fps', '60', '--', '--integration', f'--mode={mode}', f'--ticks={ticks}', f'--identity={role}', *extra]
             child = await asyncio.create_subprocess_exec(*command, stdout=handle, stderr=handle, env=env)
             children.append(child)
             logs.append((role, log, handle))
@@ -60,7 +60,13 @@ async def match(godot, mode, ticks, stress, room_code=False):
                 results.append(dict(zip(['mode', 'winner', 'tick', 'slot', 'snapshots'], map(int, found.groups()))))
             assert len({x['winner'] for x in results}) == 1, results
             assert len({x['slot'] for x in results}) == 6, results
-            report = {'mode': mode, 'stress': stress, 'room_code_without_discovery': room_code, 'results': results, 'udp_packets': sum(x.total for x in proxies), 'udp_dropped': sum(x.dropped for x in proxies)}
+            if mode == 2:
+                assert results[0]['winner'] == 0 and results[0]['tick'] < ticks, ('Climb timeout is a failure', results)
+                summit_line = re.search(r'CLIMB_SUMMIT (.+)', logs[0][1].read_text())
+                assert summit_line, 'Missing authoritative summit evidence'
+                summit = json.loads(summit_line.group(1))
+                assert len(summit) == 6 and all(p['height'] >= 27.1 and p['ground'] for p in summit), summit
+            report = {'mode': mode, 'stress': stress, 'room_code_without_discovery': room_code, 'results': results, 'summit': summit if mode == 2 else None, 'udp_packets': sum(x.total for x in proxies), 'udp_dropped': sum(x.dropped for x in proxies)}
             print(json.dumps(report), flush=True)
             return report
         finally:
@@ -83,10 +89,11 @@ async def main():
     p.add_argument('--stress', action='store_true')
     p.add_argument('--output')
     p.add_argument('--room-code', action='store_true')
+    p.add_argument('--client-project')
     args = p.parse_args()
     reports = []
     for mode in map(int, args.modes.split(',')):
-        reports.append(await match(args.godot, mode, args.ticks, args.stress, args.room_code))
+        reports.append(await match(args.godot, mode, args.ticks, args.stress, args.room_code, args.client_project))
     if args.output:
         Path(args.output).write_text(json.dumps(reports, indent=2))
 

@@ -6,7 +6,9 @@ static func input(sim: MatchSim, slot: int) -> int:
 	var p: Dictionary = sim.players[slot]
 	var pos: Vector3 = p["p"]
 	var target := Vector3.ZERO
-	if sim.mode in [2, 3]:
+	if sim.mode == 2:
+		target = ArenaMap.climb_target(sim.task_progress, slot)
+	elif sim.mode == 3:
 		var next := int(sim.bot_targets.get(slot, 0))
 		if bool(p["ground"]) and pos.y >= next * 1.15 + 0.65:
 			next = mini(next + 1, 23)
@@ -36,11 +38,16 @@ static func input(sim: MatchSim, slot: int) -> int:
 	var delta := target - pos
 	var axis := Vector2(delta.x, delta.z).normalized()
 	var buttons := 0
-	if sim.tick % 55 < 3 or (sim.mode in [2, 3] and bool(p["ground"])):
+	if sim.mode == 2:
+		if bool(p["ground"]) and pos.y < target.y - 0.1:
+			buttons |= Motion.JUMP_BIT
+		if Vector2(delta.x, delta.z).length() < 0.15:
+			axis = Vector2.ZERO
+	elif sim.tick % 55 < 3 or (sim.mode == 3 and bool(p["ground"])):
 		buttons |= Motion.JUMP_BIT
 	if sim.tick % 90 == slot * 7:
 		buttons |= Motion.THROW_BIT
-	if sim.tick % 30 == slot * 3 or sim.mode == 4:
+	if (sim.tick % 30 == slot * 3 and sim.mode != 2) or sim.mode == 4:
 		buttons |= Motion.GRAB_BIT
 	if sim.mode == 4 and slot != sim.saboteur:
 		buttons = 0
