@@ -115,3 +115,56 @@ func test_climb_cannot_win_in_midair_or_by_timeout() -> void:
 	timeout.duration = 1
 	timeout.step([0, 0, 0, 0, 0, 0])
 	assert_eq(timeout.winner, -1)
+
+
+func test_catalog_preserves_old_unlocks_and_never_double_charges() -> void:
+	var profile := {"coins": 100, "unlocked": [0, 1]}
+	assert_true(CosmeticCatalog.equip(profile, "hat1").begins_with("Equipped"))
+	assert_eq(profile["coins"], 100)
+	CosmeticCatalog.equip(profile, "trail1")
+	assert_eq(profile["coins"], 20)
+	CosmeticCatalog.equip(profile, "trail1")
+	assert_eq(profile["coins"], 20)
+	assert_eq(profile["trail"], 1)
+	CosmeticCatalog.equip(profile, "trail2")
+	assert_eq(profile["trail"], 1)
+	assert_eq(profile["coins"], 20)
+
+
+func test_wiring_and_sorted_fuses_require_correct_host_inputs() -> void:
+	assert_eq(RepairTask.advance(1, 0, Motion.GRAB_BIT | Motion.THROW_BIT, 0, 0), 0)
+	var progress := 0
+	for fuse: int in range(1, 7):
+		var bits := Motion.EMOTE_BIT | (fuse << 16)
+		progress = RepairTask.advance(2, progress, bits, 0, 0)
+		assert_eq(RepairTask.advance(2, progress, bits, bits, 0), progress)
+	assert_eq(progress, 6)
+	assert_eq(RepairTask.advance(2, 0, Motion.EMOTE_BIT | (3 << 16), 0, 0), 0)
+	var sim := MatchSim.new()
+	sim.setup(4, 0, 6)
+	sim.saboteur = 5
+	sim.players[0]["p"] = Vector3(20, 0, 20)
+	sim.step([Motion.EMOTE_BIT | Motion.GRAB_BIT, 0, 0, 0, 0, 0])
+	assert_eq(sim.task_progress, 0)
+
+
+func test_replay_captures_scene_state_without_aliasing_authority() -> void:
+	var sim := MatchSim.new()
+	sim.setup(0, 0, 4)
+	var world := WorldView.new()
+	add_child_autofree(world)
+	world.camera = Camera3D.new()
+	world.add_child(world.camera)
+	var replay := PartyReplay.new()
+	replay.event({"kind": "boom", "p": Vector3.ONE, "type": 2})
+	replay.record(0.05, sim, world)
+	var first: Vector3 = sim.players[0]["p"]
+	sim.players[0]["p"] += Vector3.UP * 5
+	sim.bombs.clear()
+	assert_eq(replay.frames[0]["players"][0]["p"], first)
+	assert_eq(replay.frames[0]["bombs"].size(), 4)
+	assert_eq(replay.frames[0]["events"][0]["kind"], "boom")
+	assert_true(replay.pending_events.is_empty())
+	for frame: int in range(130):
+		replay.record(0.05, sim, world)
+	assert_eq(replay.frames.size(), PartyReplay.CAPACITY)

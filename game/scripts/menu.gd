@@ -280,33 +280,37 @@ func customize() -> void:
 				Profile.save()
 		)
 		color_button.add_theme_color_override("font_color", Palette.WHITE)
-	var hats := HBoxContainer.new()
-	content.add_child(hats)
-	for index: int in range(4):
+	var feedback := label_at(
+		content,
+		"Coins: %d · Equip an item or unlock it with earned coins." % int(Profile.data["coins"]),
+		18
+	)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var catalog := GridContainer.new()
+	catalog.columns = 2
+	catalog.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(catalog)
+	for item: Dictionary in CosmeticCatalog.ITEMS:
+		var owned := CosmeticCatalog.owned(Profile.data, item)
+		var equipped := int(Profile.data.get(item["kind"], 0)) == int(item["value"])
 		button_at(
-			hats,
-			["Bean", "Crown", "Antenna", "Party hat"][index],
+			catalog,
+			(
+				str(item["name"])
+				+ (
+					" · Equipped"
+					if equipped
+					else (" · Owned" if owned else " · %d coins" % int(item["price"]))
+				)
+			),
 			func() -> void:
-				var unlocked: Array = Profile.data["unlocked"]
-				if index in unlocked:
-					Profile.data["hat"] = index
-				elif int(Profile.data["coins"]) >= 50:
-					Profile.data["coins"] = int(Profile.data["coins"]) - 50
-					unlocked.append(index)
-					Profile.data["hat"] = index
+				Profile.data["name"] = rename.text.strip_edges().left(24)
+				var result := CosmeticCatalog.equip(Profile.data, item["id"])
 				Profile.save()
+				feedback.text = "%s · %d coins" % [result, int(Profile.data["coins"])]
 		)
-	var faces := HBoxContainer.new()
-	content.add_child(faces)
-	for index: int in range(3):
-		button_at(
-			faces,
-			["Bright eyes", "Cheeky", "Sleepy"][index],
-			func() -> void:
-				Profile.data["face"] = index
-				Profile.save()
-		)
-	label_at(content, "New hats cost 50 coins. Your first daily gift is already in!", 18)
 	spacer(content)
 	button_at(
 		content,

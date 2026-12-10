@@ -41,3 +41,6 @@ func apply(viewport: Viewport, world: WorldView = null) -> void:
 		world.sun.directional_shadow_max_distance = 35.0 if level == 1 else 55.0
 		for effect: ExplosionView in world.explosions:
 			effect.particles.amount = PARTICLES[level]
+
+		for trail: CosmeticTrail in world.trails:
+			trail.budget = [4, 8, 12][level]

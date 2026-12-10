@@ -6,7 +6,7 @@ Release approval: **BLOCKED**. No physical Android testing. Phase 8 / WebRTC is 
 - [x] Phase 1: richer bounded diagnostics, native lifecycle/network/power status, useful failures and report metadata.
 - [x] Phase 2: interface-aware bounded discovery, stale-session reset, malformed-delta rejection, reservations and reconnect regressions. Preserve BB1, codec version 1 and existing RPC signatures.
 - [x] Phase 3: diagnose and fix Chained Climb; six-player native-physics and impaired ENet summit success required. Timeouts fail.
-- [ ] Phase 4: full replay, trails/catalog, wiring and fuse screens, character/effect polish with centralized palette.
+- [x] Phase 4: full replay, trails/catalog, wiring and fuse screens, character/effect polish with centralized palette.
 - [ ] Phase 5: arbitrary saved touch layouts, multi-touch/safe areas, onboarding/accessibility/sound/haptics.
 - [ ] Phase 6: complete checks, Android build/resource/signature verification, desktop renderer evidence and hardware measurement instructions.
 - [ ] Phase 7: repository/Actions/APK prerelease/Pages/screenshots/GIF publication, verified remotely; approval review unresolved.

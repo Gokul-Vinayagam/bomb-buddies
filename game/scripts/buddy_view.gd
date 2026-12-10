@@ -12,12 +12,16 @@ var nameplate: Label3D
 var phase := 0.0
 var slot := 0
 var emote := -1
+var body_color := Palette.TEAL
+var last_vertical := 0.0
+var landing_squash := 0.0
 
 
 func build(index: int, hat_index: int = 0, color_index: int = -1, face_index: int = 0) -> void:
 	slot = index
 	if color_index < 0:
 		color_index = index
+	body_color = Palette.PLAYERS[color_index % 6]
 	phase = index * 0.8
 	body = Node3D.new()
 	add_child(body)
@@ -73,7 +77,8 @@ func build(index: int, hat_index: int = 0, color_index: int = -1, face_index: in
 			crown.position = Vector3(cos(point * TAU / 5) * 0.25, 0.15, sin(point * TAU / 5) * 0.25)
 	elif hat_index == 2:
 		hat.scale = Vector3(0.2, 3, 0.2)
-		ball(Vector3(0, 2.0, 0), Vector3.ONE * 0.25, Palette.TEAL)
+		var tip := ball(Vector3(0, 2.0, 0), Vector3.ONE * 0.25, Palette.TEAL)
+		tip.reparent(hat)
 	setup_animation()
 	nameplate = Label3D.new()
 	nameplate.text = Palette.MARKERS[index % 6]
@@ -102,6 +107,10 @@ func ball(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 
 func animate(delta: float, velocity: Vector3, alive: bool, facing: Vector3) -> void:
 	phase += delta
+	if last_vertical < -1.0 and absf(velocity.y) < 0.1:
+		landing_squash = 0.22
+	last_vertical = velocity.y
+	landing_squash = move_toward(landing_squash, 0.0, delta * 1.2)
 	animation_state.travel(
 		(
 			"air"
@@ -111,14 +120,22 @@ func animate(delta: float, velocity: Vector3, alive: bool, facing: Vector3) -> v
 	)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var bounce := sin(phase * 15.0) * Feel.RUN_BOB * minf(speed / 5.0, 1.0)
-	body.scale = Vector3(1 - bounce * 0.4, 1 + bounce, 1 - bounce * 0.4)
+	body.scale = Vector3(
+		1 - bounce * 0.4 + landing_squash,
+		1 + bounce - landing_squash,
+		1 - bounce * 0.4 + landing_squash
+	)
 	body.rotation.z = -velocity.x * Feel.RUN_LEAN * 0.1
 	if facing.length_squared() > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(facing.x, facing.z), delta * 12)
 	for index: int in range(limbs.size()):
 		limbs[index].rotation.x = sin(phase * 15 + index * PI) * speed * 0.1
 	for eye: MeshInstance3D in eyes:
-		eye.scale.y = 0.025 if fmod(phase, Feel.BLINK_INTERVAL) < 0.12 else 0.25
+		eye.scale.y = (
+			0.025
+			if fmod(phase, Feel.BLINK_INTERVAL) < 0.12
+			else (0.32 if absf(velocity.y) > 3 else 0.25)
+		)
 	hat.rotation.z = sin(phase * 6) * 0.15
 	body.position.y = 0
 	if emote >= 0:

@@ -21,6 +21,7 @@ var test_arena := 0
 var test_wait := 0.0
 var test_host := false
 var is_saboteur := false
+var puzzle: RepairPanel
 var repair_station := -1
 var repair_progress := 0
 var notices: Array[Dictionary] = []
@@ -167,6 +168,11 @@ func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 	local_slot = slot
 	podium = false
 	replay = PartyReplay.new()
+	replay.sound_requested.connect(
+		func(kind: String, pos: Vector3) -> void:
+			if is_instance_valid(audio):
+				audio.play_sound(kind, pos)
+	)
 	vote_visible = false
 	sequence = 0
 	pending.clear()
@@ -193,6 +199,8 @@ func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 		add_child(audio)
 		audio.arena = arena
 	menu.match_hud(mode)
+	if mode == 4 and not auto_test:
+		menu.button_at(menu.content, "OPEN REPAIR PANEL", open_repair)
 	controls = PartyControls.new()
 	menu.content.add_child(controls)
 	controls.emote_requested.connect(
@@ -213,9 +221,11 @@ func create_match(mode: int, arena: int, slot: int, count: int = 6) -> void:
 func _physics_process(_delta: float) -> void:
 	if not running or sim.over:
 		return
-	if sim.tick % 3 == 0 and not auto_test:
-		replay.record(sim.players)
-	var bits := BuddyBot.input(sim, local_slot) if auto_test else controls.sample()
+	var bits := (
+		BuddyBot.input(sim, local_slot)
+		if auto_test
+		else (puzzle.sample() if is_instance_valid(puzzle) else controls.sample())
+	)
 	if session.peer != null and not session.hosting:
 		sequence += 1
 		pending.append({"seq": sequence, "bits": bits, "tick": sim.tick})
@@ -307,6 +317,12 @@ func present_event(event: Dictionary) -> void:
 	if kind == "repair" and int(event["slot"]) == local_slot:
 		repair_station = int(event["station"])
 		repair_progress = int(event["progress"])
+		if is_instance_valid(puzzle) and puzzle.station == repair_station:
+			puzzle.acknowledge(
+				repair_progress,
+				bool(event.get("completed", false)),
+				bool(event.get("finished", false))
+			)
 	if kind == "boom":
 		DiagnosticsService.record(
 			"boom_deadline",
@@ -342,6 +358,10 @@ func finish_match() -> void:
 	if not running:
 		return
 	running = false
+	if is_instance_valid(puzzle):
+		puzzle.queue_free()
+	if not auto_test and is_instance_valid(world):
+		replay.record(0.05, sim, world)
 	if is_instance_valid(world) and DisplayServer.get_name() != "headless":
 		world.finish_effects()
 	if not auto_test:
@@ -406,9 +426,14 @@ func _process(delta: float) -> void:
 		quality.apply(get_viewport(), world)
 	if podium and is_instance_valid(world) and DisplayServer.get_name() != "headless":
 		podium_clock += delta
-		if replay.playing and podium_clock < 4:
-			replay.advance(delta, world.buddies)
+		if replay.playing:
+			replay.advance(delta, world)
 		else:
+			if not world.get_meta("celebrated", false):
+				world.set_meta("celebrated", true)
+				world.finish_effects()
+				world.explosions[0].trigger_confetti(Vector3(-4, 2, 0))
+				world.explosions[1].trigger_confetti(Vector3(4, 2, 0))
 			for slot: int in range(world.buddies.size()):
 				var buddy := world.buddies[slot]
 				var winner := (
@@ -430,6 +455,15 @@ func _process(delta: float) -> void:
 			get_tree().quit(3)
 	if not running:
 		return
+	if is_instance_valid(puzzle):
+		if (
+			not bool(sim.players[local_slot]["alive"])
+			or sim.repair_near(sim.players[local_slot]) != puzzle.station
+		):
+			puzzle.closed.emit()
+			puzzle.queue_free()
+		elif puzzle.station == 0:
+			puzzle.timing.text = RepairTask.hint(0, repair_progress, sim.tick)
 	if session.peer != null and not session.hosting and not session.snapshots.frames.is_empty():
 		var render_tick := (
 			float(session.snapshots.last_tick)
@@ -446,6 +480,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(rope):
 			world.render_rope(rope)
 		world.buddies[local_slot].position += visual_error
+		if not auto_test:
+			replay.record(delta, sim, world)
 	visual_error *= exp(-delta * 18)
 	if sim.mode == 1:
 		menu.message.text = (
@@ -457,7 +493,7 @@ func _process(delta: float) -> void:
 			(
 				"SECRET: You are the saboteur. GRAB plants a fake bomb."
 				if is_saboteur
-				else "CREW: Complete timing, sequence and pump repairs."
+				else "CREW: Approach a station and open its repair panel."
 			)
 			+ " · Repairs %d/18" % sim.task_progress
 		)
@@ -509,3 +545,25 @@ func leave() -> void:
 	if is_instance_valid(audio):
 		audio.queue_free()
 	menu.lobby()
+
+
+func open_repair() -> void:
+	if not running or is_saboteur or not bool(sim.players[local_slot]["alive"]):
+		return
+	var station := sim.repair_near(sim.players[local_slot])
+	if station < 0:
+		menu.message.text = "Walk beside a repair station first."
+		return
+	if is_instance_valid(puzzle):
+		return
+	puzzle = RepairPanel.new()
+	menu.add_child(puzzle)
+	puzzle.build(station, repair_progress if repair_station == station else 0)
+	controls.set_process_input(false)
+	controls.held_buttons = 0
+	controls.action_fingers.clear()
+	puzzle.closed.connect(
+		func() -> void:
+			if is_instance_valid(controls):
+				controls.set_process_input(true)
+	)

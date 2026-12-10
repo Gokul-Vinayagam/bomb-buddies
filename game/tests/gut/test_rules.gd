@@ -70,8 +70,12 @@ func test_replay_is_bounded() -> void:
 	var replay := PartyReplay.new()
 	var sim := MatchSim.new()
 	sim.setup(0, 0)
+	var world := WorldView.new()
+	add_child_autofree(world)
+	world.camera = Camera3D.new()
+	world.add_child(world.camera)
 	for tick: int in range(500):
-		replay.record(sim.players)
+		replay.record(0.05, sim, world)
 	assert_eq(replay.frames.size(), PartyReplay.CAPACITY)
 
 

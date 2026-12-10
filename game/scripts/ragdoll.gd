@@ -39,7 +39,7 @@ func build(buddy: BuddyView, impulse: Vector3, slow_motion: bool) -> void:
 			visual.radial_segments = 8
 			visual.rings = 4
 			mesh.mesh = visual
-			mesh.material_override = Palette.material(Palette.PLAYERS[buddy.slot % 6])
+			mesh.material_override = Palette.material(buddy.body_color)
 			body.add_child(mesh)
 		add_child(body)
 		bodies.append(body)

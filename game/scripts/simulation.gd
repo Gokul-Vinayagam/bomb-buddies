@@ -66,14 +66,15 @@ func step(inputs: Array[int]) -> void:
 		var p: Dictionary = players[slot]
 		if tick > int(p.get("emote_until", 0)):
 			p["emote"] = 255
-		Motion.step(p, inputs[slot], surfaces)
+		var repairing := mode == 4 and slot != saboteur and repair_near(p) >= 0
+		Motion.step(p, inputs[slot] & 0xffff if repairing else inputs[slot], surfaces)
 		if bool(p["alive"]):
 			var pressed := inputs[slot] & ~int(p["last_buttons"])
-			if pressed & Motion.GRAB_BIT and mode != 2:
+			if pressed & Motion.GRAB_BIT and mode != 2 and not repairing:
 				grab_or_punch(slot)
-			if pressed & Motion.THROW_BIT:
+			if pressed & Motion.THROW_BIT and not repairing:
 				throw_bomb(slot)
-			if pressed & Motion.EMOTE_BIT:
+			if pressed & Motion.EMOTE_BIT and not repairing:
 				p["emote"] = (int(p["emote"]) + 1) % 8
 				p["emote_until"] = tick + 180
 			p["last_buttons"] = inputs[slot]
@@ -424,7 +425,8 @@ func step_saboteur(inputs: Array[int]) -> void:
 				var progress := RepairTask.advance(
 					station, old, inputs[slot], int(p.get("repair_previous", 0)), tick
 				)
-				if progress >= RepairTask.GOALS[station]:
+				var completed := progress >= RepairTask.GOALS[station]
+				if completed:
 					tasks[station] += 1
 					task_progress += 1
 					p["score"] = int(p["score"]) + 1
@@ -437,6 +439,8 @@ func step_saboteur(inputs: Array[int]) -> void:
 							"slot": slot,
 							"station": station,
 							"progress": progress,
+							"completed": completed,
+							"finished": tasks[station] >= 6,
 							"tick": tick
 						}
 					)
@@ -472,3 +476,11 @@ func step_capture() -> void:
 			if scores[team] >= 3:
 				finish(team)
 				return
+
+
+func repair_near(player: Dictionary) -> int:
+	for station: int in range(3):
+		var target := Vector3(cos(station * TAU / 3) * 5, 0, sin(station * TAU / 3) * 5)
+		if Vector3(player["p"]).distance_to(target) < 2 and tasks[station] < 6:
+			return station
+	return -1

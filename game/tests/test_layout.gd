@@ -24,8 +24,24 @@ func run() -> void:
 		Vector2i(1024, 768)
 	]:
 		root.size = size
-		for screen: String in ["lobby", "settings", "customize", "game", "touch", "warning"]:
+		for screen: String in [
+			"lobby",
+			"settings",
+			"customize",
+			"game",
+			"touch",
+			"warning",
+			"timing",
+			"wiring",
+			"fuses"
+		]:
+			var overlay: RepairPanel
 			match screen:
+				"timing", "wiring", "fuses":
+					menu.match_hud(4)
+					overlay = RepairPanel.new()
+					menu.add_child(overlay)
+					overlay.build(["timing", "wiring", "fuses"].find(screen), 0)
 				"lobby":
 					menu.lobby()
 				"settings":
@@ -45,11 +61,15 @@ func run() -> void:
 			for frame: int in range(6):
 				await get_tree().process_frame
 			check(menu.shell, root.get_visible_rect(), "%dx%d %s" % [size.x, size.y, screen])
+			if is_instance_valid(overlay):
+				check(overlay, root.get_visible_rect(), screen)
 			if DisplayServer.get_name() != "headless":
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(
 					output.path_join("%dx%d-%s.png" % [size.x, size.y, screen])
 				)
+			if is_instance_valid(overlay):
+				overlay.queue_free()
 	menu.queue_free()
 	await get_tree().process_frame
 	if not failures.is_empty():
@@ -57,18 +77,26 @@ func run() -> void:
 			printerr(failure)
 		get_tree().quit(1)
 	else:
-		print("PASS 30 layouts: five aspect ratios × six screens; bounds and sibling overlap")
+		print("PASS 45 layouts: five aspect ratios × nine screens; bounds and sibling overlap")
 		get_tree().quit()
 
 
-func check(node: Node, viewport: Rect2, context: String) -> void:
+func check(node: Node, viewport: Rect2, context: String, scrolling: bool = false) -> void:
 	if node is Control:
 		var control: Control = node
 		if not control.is_visible_in_tree():
 			return
 		var rect := control.get_global_rect()
 		if control is BaseButton or control is Label or control is LineEdit or control is HSlider:
-			if not viewport.grow(1).encloses(rect):
+			if (
+				(not scrolling and not viewport.grow(1).encloses(rect))
+				or (
+					scrolling
+					and (
+						rect.position.x < viewport.position.x - 1 or rect.end.x > viewport.end.x + 1
+					)
+				)
+			):
 				failures.append("CLIPPED %s %s %s" % [context, control.name, rect])
 	if node is BoxContainer or node is GridContainer:
 		var children := node.get_children()
@@ -88,4 +116,4 @@ func check(node: Node, viewport: Rect2, context: String) -> void:
 					):
 						failures.append("OVERLAP %s %s" % [context, node.name])
 	for child: Node in node.get_children():
-		check(child, viewport, context)
+		check(child, viewport, context, scrolling or node is ScrollContainer)

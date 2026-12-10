@@ -5,6 +5,8 @@ var age := 0.0
 var active := false
 var ring: MeshInstance3D
 var flash: MeshInstance3D
+var splash := false
+var celebration := false
 var particles: GPUParticles3D
 
 
@@ -49,6 +51,8 @@ func _ready() -> void:
 
 
 func trigger(pos: Vector3, type: int) -> void:
+	splash = false
+	celebration = false
 	position = pos
 	age = 0
 	active = true
@@ -66,7 +70,21 @@ func _process(delta: float) -> void:
 	age += delta
 	ring.scale = Vector3.ONE * (0.5 + age * 9)
 	flash.scale = Vector3.ONE * maxf(0.01, 3.0 - age * 12)
-	flash.visible = age < 0.25
+	flash.visible = age < 0.25 and not splash and not celebration
+	ring.visible = not celebration
 	if age >= Feel.EXPLOSION_LIFE:
 		active = false
 		visible = false
+
+
+func trigger_splash(pos: Vector3) -> void:
+	trigger(pos, 2)
+	splash = true
+	flash.hide()
+
+
+func trigger_confetti(pos: Vector3) -> void:
+	trigger(pos, 0)
+	celebration = true
+	flash.hide()
+	ring.hide()

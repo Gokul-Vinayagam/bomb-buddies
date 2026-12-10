@@ -31,6 +31,19 @@ func _ready() -> void:
 	game.world.finish_effects()
 	assert(game.world.buddies[0].body.visible)
 	assert(game.world.ragdolls.is_empty())
+	var replay := PartyReplay.new()
+	replay.record(0.05, game.sim, game.world)
+	replay.event({"kind": "boom", "p": game.world.buddies[0].position, "type": 5})
+	replay.record(0.05, game.sim, game.world)
+	replay.record(0.05, game.sim, game.world)
+	replay.start()
+	var authority_tick: int = game.sim.tick
+	replay.advance(0.1, game.world)
+	assert(replay.state.bombs.size() == game.sim.bombs.size())
+	assert(game.sim.tick == authority_tick)
+	replay.advance(0.1, game.world)
+	assert(not replay.playing)
+	game.world.finish_effects()
 	var quality := DeviceQuality.new()
 	for level: int in range(3):
 		quality.level = level

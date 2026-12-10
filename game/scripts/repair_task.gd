@@ -7,12 +7,24 @@ const GOALS: Array[int] = [1, 4, 6]
 
 static func advance(station: int, progress: int, buttons: int, previous: int, tick: int) -> int:
 	var pressed := buttons & ~previous
+	if station == 2 and buttons & Motion.EMOTE_BIT:
+		if not pressed & Motion.EMOTE_BIT:
+			return progress
+		var fuse := (buttons >> 16) & 7
+		return progress + 1 if fuse == progress + 1 else 0
 	match station:
 		0:
 			return 1 if pressed & Motion.GRAB_BIT and tick % 120 >= 40 and tick % 120 < 80 else 0
 		1:
 			if pressed & (Motion.GRAB_BIT | Motion.THROW_BIT | Motion.JUMP_BIT):
-				return progress + 1 if pressed & SEQUENCE[mini(progress, 3)] else 0
+				return (
+					progress + 1
+					if (
+						(pressed & (Motion.GRAB_BIT | Motion.THROW_BIT | Motion.JUMP_BIT))
+						== SEQUENCE[mini(progress, 3)]
+					)
+					else 0
+				)
 		2:
 			return progress + int(bool(pressed & Motion.GRAB_BIT))
 	return progress

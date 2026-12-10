@@ -19,6 +19,8 @@ var ragdolls: Dictionary = {}
 var slow_motion := 0.0
 var floors: Array[StaticBody3D] = []
 var objectives: Array[MeshInstance3D] = []
+var trails: Array[CosmeticTrail] = []
+var water_crossings: Dictionary = {}
 
 
 func build(chosen_mode: int, chosen_arena: int, count: int = 6, looks: Array = []) -> void:
@@ -56,6 +58,10 @@ func build(chosen_mode: int, chosen_arena: int, count: int = 6, looks: Array = [
 		)
 		buddy.build(index, int(look["hat"]), int(look["color"]), int(look["face"]))
 		buddies.append(buddy)
+		var trail := CosmeticTrail.new()
+		add_child(trail)
+		trail.build(int(look.get("trail", 0)))
+		trails.append(trail)
 	for surface: Dictionary in ArenaMap.platforms(chosen_mode, chosen_arena, 0):
 		var mesh := box(surface["p"], surface["s"], Palette.ARENAS[arena])
 		platforms.append(mesh)
@@ -172,6 +178,21 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 			ragdolls.has(index) and is_instance_valid(ragdolls[index])
 		)
 		buddies[index].position = state["p"]
+		if ragdolls.has(index) and is_instance_valid(ragdolls[index]):
+			var doll: BuddyRagdoll = ragdolls[index]
+			if doll.age > 0.8:
+				buddies[index].body.show()
+				buddies[index].position = (doll.bodies[0].position - Vector3.UP * 0.85).lerp(
+					state["p"], clampf((doll.age - 0.8) / 0.3, 0, 1)
+				)
+		trails[index].sample(
+			state["p"], Vector3(state["v"]).length() > 0.5 and bool(state["alive"]), delta
+		)
+		var submerged := Vector3(state["p"]).y < sim.water
+		if sim.mode == 3 and submerged and not bool(water_crossings.get(index, false)):
+			explosions[effect_index % explosions.size()].trigger_splash(state["p"])
+			effect_index += 1
+		water_crossings[index] = submerged
 		buddies[index].emote = int(state["emote"]) if int(state["emote"]) < 8 else -1
 		buddies[index].animate(delta, state["v"], bool(state["alive"]), state["facing"])
 	if sim.mode == 5:
@@ -305,3 +326,6 @@ func finish_effects() -> void:
 	slow_motion = 0.0
 	for effect: ExplosionView in explosions:
 		effect.particles.speed_scale = 1.0
+		effect.particles.emitting = false
+		effect.active = false
+		effect.hide()
