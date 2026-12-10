@@ -19,7 +19,8 @@ metadata=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),
 assert "package: name='org.bombbuddies.party'" in metadata
 assert "sdkVersion:'26'" in metadata
 assert "native-code: 'arm64-v8a'" in metadata
-assert "versionCode='2'" in metadata
+assert "versionCode='3'" in metadata
+assert "versionName='0.3.0-dev'" in metadata
 manifest=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','xmltree',str(apk),'AndroidManifest.xml'],text=True)
 assert 'org.bombbuddies.lan.BuddyLogProvider' in manifest
 assert 'org.bombbuddies.party.diagnostics' in manifest

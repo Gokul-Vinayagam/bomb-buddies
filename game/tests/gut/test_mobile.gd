@@ -153,3 +153,24 @@ func test_expired_ragdoll_cleanup_is_safe() -> void:
 	expired.free()
 	world.finish_effects()
 	assert_true(world.ragdolls.is_empty())
+
+
+func test_diagnostics_reject_bad_native_status_and_measure_frame_samples() -> void:
+	var service := DiagnosticsService.new()
+	add_child_autofree(service)
+	service.set_process(false)
+	service.accept_native_status("not JSON")
+	assert_true(service.latest_issue.contains("invalid"))
+	service.accept_native_status('{"multicast_lock_held":false,"device_model":"test"}')
+	assert_eq(service.native_status["device_model"], "test")
+	service.frame_times.clear()
+	for frame: int in range(100):
+		service.sample_frame(0.010 if frame < 95 else 0.030)
+	var sample := service.summarize_frames()
+	assert_eq(sample["frame_samples"], 100)
+	assert_almost_eq(sample["frame_mean_ms"], 11.0, 0.001)
+	assert_almost_eq(sample["frame_p95_ms"], 10.0, 0.001)
+	assert_almost_eq(sample["frame_max_ms"], 30.0, 0.001)
+	assert_true(service.frame_times.is_empty())
+	for key: String in ["Game version", "Device", "Android/device status", "Performance"]:
+		assert_true(service.report_text().contains(key))

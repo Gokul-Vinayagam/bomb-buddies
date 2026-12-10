@@ -1,0 +1,7 @@
+PASS APK: package, min SDK 26, arm64, five permissions, LAN bridge, no test dependencies
+PASS exported-resource desktop smoke (not an Android installation test)
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+MATCH_STARTED mode=0 slot=0
+MATCH_COMPLETE mode=0 winner=1 tick=180 slot=0 snapshots=0
+

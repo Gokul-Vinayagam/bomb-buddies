@@ -13,7 +13,7 @@ fi
 export PATH="$JAVA_HOME/bin:$PATH"
 export BB_KEYSTORE="$PWD/.cache/debug.keystore"
 python3 tools/bootstrap.py
-GODOT="${GODOT:-$PWD/.cache/Godot_v4.3-stable_linux.x86_64}"
+export GODOT="${GODOT:-$PWD/.cache/Godot_v4.3-stable_linux.x86_64}"
 mkdir -p build .cache
 if [[ ! -f "$BB_KEYSTORE" ]]; then
   keytool -genkeypair -keystore "$BB_KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Bomb Buddies Debug,O=Local Party,C=IN' -noprompt
@@ -21,8 +21,8 @@ fi
 python3 tools/prepare_android.py
 python3 tools/generate_icon.py
 python3 tools/configure_export.py
-"$GODOT" --headless --path game --editor --import --quit
-"$GODOT" --headless --path game --export-debug Android ../build/BombBuddies.apk
+python3 tools/godot_check.py --headless --path game --editor --import --quit
+GODOT_CHECK_TIMEOUT=600 python3 tools/godot_check.py --headless --path game --export-debug Android ../build/BombBuddies.apk
 "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/BombBuddies.apk
 python3 - <<'PY_SIZE'
 from pathlib import Path
