@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14143a"/>
+      <stop offset="55%" stop-color="#1d1d4b"/>
+      <stop offset="100%" stop-color="#232350"/>
+    </linearGradient>
+    <radialGradient id="pinkGlow" cx="22%" cy="52%" r="36%">
+      <stop offset="0%" stop-color="#ff3d81" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ff3d81" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tealGlow" cx="85%" cy="22%" r="35%">
+      <stop offset="0%" stop-color="#2dffd0" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#2dffd0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="yellowBuddy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe76e"/>
+      <stop offset="100%" stop-color="#ffaa2b"/>
+    </linearGradient>
+    <linearGradient id="blueBuddy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5ac4ff"/>
+      <stop offset="100%" stop-color="#2da8ff"/>
+    </linearGradient>
+    <linearGradient id="pinkBuddy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6aa0"/>
+      <stop offset="100%" stop-color="#ff3d81"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#090920" flood-opacity="0.6"/>
+    </filter>
+    <pattern id="dotGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.5" fill="#b8c6ec" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <!-- Card Frame -->
+  <rect x="8" y="8" width="1264" height="404" rx="28" fill="url(#bgGrad)" stroke="#9b5cff" stroke-width="3"/>
+  <rect x="8" y="8" width="1264" height="404" rx="28" fill="url(#dotGrid)"/>
+  <rect x="8" y="8" width="1264" height="404" rx="28" fill="url(#pinkGlow)"/>
+  <rect x="8" y="8" width="1264" height="404" rx="28" fill="url(#tealGlow)"/>
+
+  <!-- Decorative Arena Floor Platform on Left -->
+  <ellipse cx="255" cy="342" rx="195" ry="38" fill="#232350" stroke="#9b5cff" stroke-opacity="0.5" stroke-width="3"/>
+  <ellipse cx="255" cy="342" rx="152" ry="26" fill="none" stroke="#2dffd0" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="10 8"/>
+
+  <!-- Left Buddy (Blue, Bouncy Antenna) -->
+  <g transform="translate(102, 150)" filter="url(#cardShadow)">
+    <path d="M46 12 Q46 -12 56 -22" fill="none" stroke="#14143a" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="58" cy="-24" r="10" fill="#2dffd0" stroke="#14143a" stroke-width="5"/>
+    <ellipse cx="4" cy="108" rx="14" ry="20" transform="rotate(-16 4 108)" fill="#2da8ff" stroke="#14143a" stroke-width="7"/>
+    <rect x="8" y="10" width="88" height="136" rx="44" fill="url(#blueBuddy)" stroke="#14143a" stroke-width="8"/>
+    <ellipse cx="38" cy="64" rx="12" ry="18" fill="#ffffff" stroke="#14143a" stroke-width="3"/>
+    <ellipse cx="68" cy="64" rx="12" ry="18" fill="#ffffff" stroke="#14143a" stroke-width="3"/>
+    <ellipse cx="41" cy="67" rx="5.5" ry="9" fill="#14143a"/>
+    <ellipse cx="71" cy="67" rx="5.5" ry="9" fill="#14143a"/>
+    <path d="M42 98 Q53 108 64 98" fill="none" stroke="#14143a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right Buddy (Pink, Party Cone) -->
+  <g transform="translate(310, 152)" filter="url(#cardShadow)">
+    <polygon points="52,-28 32,14 72,14" fill="#ffd93d" stroke="#14143a" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="98" cy="106" rx="14" ry="20" transform="rotate(16 98 106)" fill="#ff3d81" stroke="#14143a" stroke-width="7"/>
+    <rect x="8" y="10" width="88" height="136" rx="44" fill="url(#pinkBuddy)" stroke="#14143a" stroke-width="8"/>
+    <ellipse cx="36" cy="64" rx="12" ry="18" fill="#ffffff" stroke="#14143a" stroke-width="3"/>
+    <ellipse cx="66" cy="64" rx="12" ry="18" fill="#ffffff" stroke="#14143a" stroke-width="3"/>
+    <ellipse cx="34" cy="67" rx="5.5" ry="9" fill="#14143a"/>
+    <ellipse cx="64" cy="67" rx="5.5" ry="9" fill="#14143a"/>
+    <path d="M40 100 Q51 110 62 100" fill="none" stroke="#14143a" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Center Hero Buddy (Yellow, Golden Crown) -->
+  <g transform="translate(192, 118)" filter="url(#cardShadow)">
+    <!-- Crown -->
+    <polygon points="34,20 26,-10 46,6 64,-16 82,6 102,-10 94,20" fill="#ffd93d" stroke="#14143a" stroke-width="6" stroke-linejoin="round"/>
+    <!-- Arms -->
+    <ellipse cx="2" cy="116" rx="16" ry="24" transform="rotate(-18 2 116)" fill="#ffd93d" stroke="#14143a" stroke-width="8"/>
+    <ellipse cx="126" cy="116" rx="16" ry="24" transform="rotate(18 126 116)" fill="#ffd93d" stroke="#14143a" stroke-width="8"/>
+    <!-- Body -->
+    <rect x="10" y="18" width="108" height="164" rx="54" fill="url(#yellowBuddy)" stroke="#14143a" stroke-width="9"/>
+    <path d="M30 56 Q36 36 58 34" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="46" cy="82" rx="15" ry="22" fill="#ffffff" stroke="#14143a" stroke-width="3.5"/>
+    <ellipse cx="82" cy="82" rx="15" ry="22" fill="#ffffff" stroke="#14143a" stroke-width="3.5"/>
+    <ellipse cx="49" cy="85" rx="6.5" ry="11" fill="#14143a"/>
+    <ellipse cx="85" cy="85" rx="6.5" ry="11" fill="#14143a"/>
+    <circle cx="52" cy="80" r="3" fill="#ffffff"/>
+    <circle cx="88" cy="80" r="3" fill="#ffffff"/>
+    <path d="M48 122 Q64 138 80 122" fill="none" stroke="#14143a" stroke-width="7" stroke-linecap="round"/>
+  </g>
+
+  <!-- Stylized Cartoon Bomb with Lit Fuse in Foreground -->
+  <g transform="translate(255, 318)" filter="url(#cardShadow)">
+    <path d="M8 -32 Q18 -64 46 -56" fill="none" stroke="#14143a" stroke-width="11" stroke-linecap="round"/>
+    <path d="M8 -32 Q18 -64 46 -56" fill="none" stroke="#b8c6ec" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="5 4"/>
+    <rect x="-12" y="-40" width="24" height="14" rx="5" fill="#232350" stroke="#14143a" stroke-width="5"/>
+    <circle cx="0" cy="0" r="34" fill="#14143a" stroke="#2dffd0" stroke-width="4"/>
+    <circle cx="-10" cy="-12" r="8" fill="#9b5cff" fill-opacity="0.5"/>
+    <!-- Spark -->
+    <g transform="translate(50, -56)">
+      <circle cx="0" cy="0" r="18" fill="#2dffd0" fill-opacity="0.35"/>
+      <path d="M0 -18 L5 -5 L18 -6 L7 3 L14 15 L2 9 L-7 18 L-6 5 L-18 1 L-6 -5 Z" fill="#ffd93d" stroke="#14143a" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Floating Confetti Accents -->
+  <circle cx="76" cy="96" r="6" fill="#2dffd0"/>
+  <circle cx="422" cy="92" r="7" fill="#ffd93d"/>
+  <rect x="64" y="294" width="11" height="11" rx="2.5" transform="rotate(28 69 299)" fill="#ff8a3d"/>
+  <rect x="424" y="286" width="11" height="11" rx="2.5" transform="rotate(-22 429 291)" fill="#9b5cff"/>
+
+  <!-- Right Column: Branding Typography -->
+  <g transform="translate(486, 66)">
+    <!-- Eyebrow Pill -->
+    <rect x="0" y="0" width="466" height="32" rx="16" fill="#232350" stroke="#2dffd0" stroke-width="1.5"/>
+    <text x="233" y="21" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#2dffd0">GODOT 4.3 · ANDROID &amp; DESKTOP · 100% PROCEDURAL</text>
+
+    <!-- Main Title with Crisp Drop Accent -->
+    <text x="4" y="122" font-family="Arial Black, Segoe UI Black, Impact, sans-serif" font-size="78" font-weight="900" letter-spacing="-2" fill="#ff3d81">BOMB BUDDIES</text>
+    <text x="0" y="118" font-family="Arial Black, Segoe UI Black, Impact, sans-serif" font-size="78" font-weight="900" letter-spacing="-2" fill="#ffffff">BOMB <tspan fill="#ffd93d">BUDDIES</tspan></text>
+
+    <!-- Tagline -->
+    <text x="2" y="164" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="800" letter-spacing="4" fill="#2dffd0">SMALL BUDDIES. BIG BOOMS.</text>
+
+    <!-- Description -->
+    <text x="2" y="204" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="18" font-weight="500" fill="#b8c6ec">A procedural 3D multiplayer party game with 6 chaotic modes,</text>
+    <text x="2" y="230" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="18" font-weight="500" fill="#b8c6ec">60 Hz host-authoritative netcode, LAN discovery &amp; configurable WebRTC.</text>
+
+    <!-- Feature Chips -->
+    <g transform="translate(0, 258)">
+      <rect x="0" y="0" width="144" height="36" rx="10" fill="#ff3d81"/>
+      <text x="72" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1" fill="#ffffff">6 GAME MODES</text>
+
+      <rect x="158" y="0" width="140" height="36" rx="10" fill="#2da8ff"/>
+      <text x="228" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1" fill="#14143a">4–6 BUDDIES</text>
+
+      <rect x="312" y="0" width="160" height="36" rx="10" fill="#9b5cff"/>
+      <text x="392" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1" fill="#ffffff">LAN + WEBRTC</text>
+
+      <rect x="486" y="0" width="136" height="36" rx="10" fill="#232350" stroke="#2dffd0" stroke-width="1.5"/>
+      <text x="554" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1" fill="#2dffd0">MIT LICENSE</text>
+    </g>
+  </g>
+</svg>
