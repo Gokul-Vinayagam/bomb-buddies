@@ -220,7 +220,7 @@ The **ONLINE** screen supports remote play over **native WebRTC** (`godotengine/
 
 - **No public signaling or TURN server is bundled.** Operators deploy `online/server.py` behind TLS (for example using `online/compose.yaml` + `online/Caddyfile`) and enter their `wss://` endpoint and optional in-memory `iceServers` JSON array on the **ONLINE** screen.
 - Signaling relays only allowlisted `offer`, `answer`, and `ice` messages, assigns peer IDs (`1` = host, `2+` = guests), enforces 6-peer room caps and 8-character invite codes, and never carries gameplay state or persistent secrets.
-- **Verification boundary:** Signaling async unit tests pass, while live 6-process ICE connectivity currently fails in restricted sandbox environments (`getifaddrs`, errno 1) and internet/TURN traversal remains unverified on physical devices. See **[docs/architecture/online.md](docs/architecture/online.md)** for full operator setup and security guidelines.
+- **Verification boundary:** Signaling async unit tests and 6-process native WebRTC loopback pass in CI (`tests/online_integration.py`), whereas internet NAT traversal, forced TURN relay, and physical Android online play remain **unverified**. See **[docs/architecture/online.md](docs/architecture/online.md)** for full operator setup and security guidelines.
 
 ---
 
@@ -366,15 +366,15 @@ adb install -r build/BombBuddies.apk
 | Chained Climb Physics & Impaired LAN | ✅ **PASS** | Native 6-player summits on all 3 arenas; 6-process impaired ENet climb summit at tick `1449`; all 6 LAN modes (`157,301` packets, `4.84%` synthetic drops) + reconnect/host-loss |
 | Signaling Async Protocol Tests | ✅ **PASS** | Malformed input, 6-peer caps, role routing, late ICE, reconnect & host-loss (`online/test_server.py`) |
 | Signed Android APK Exports & Smoke | ✅ **PASS** | Mobile (`28,352,567 B`) & Compatibility (`28,352,435 B`), v2 signatures, arm64 WebRTC `.so`, Java bridge, exported-resource desktop smoke |
-| Native 6-Process WebRTC Loopback | ❌ **FAIL** | Sandboxed runner denies interface enumeration (`getifaddrs`, errno 1); internet/TURN unverified |
+| Native 6-Process WebRTC Loopback | ✅ **PASS (CI)** | Passes in CI (`tests/online_integration.py`: signaling, ICE, DTLS data channels & winner agreement on loopback); internet/TURN remains unverified |
 | **Physical Android Hardware Gates** | ⏳ **OPEN** | Installation, 6-phone offline hotspot, multicast lock, sustained 60 FPS/thermal/battery, touch & sharing remain **UNVERIFIED** |
 
 ### Project Roadmap
 
 - [x] **v0.1 – v0.2:** Procedural lobby/profile, 6 modes, 3 arenas, 6 bomb types, ENet LAN authority, discovery & mobile hardening.
 - [x] **v0.3-dev:** Coordinated Chained Climb summit recovery, Android diagnostics/FileProvider bridge, cosmetics & trails, puzzle panels, scene replay, custom drag touch editor, dual APK variants.
-- [x] **v0.4-dev (Current):** Configurable `wss://` signaling server, `webrtc-native 1.2.2` transport integration, Docker/Caddy operator templates, and public GitHub repository setup.
-- [ ] **Next — Remote CI & WebRTC Verification:** Verify GitHub Actions pipeline, prerelease APK uploads, GitHub Pages deployment, and multi-process WebRTC/TURN traversal in a non-restricted network environment.
+- [x] **v0.4-dev (Current):** Configurable `wss://` signaling server, `webrtc-native 1.2.2` transport integration, Docker/Caddy operator templates, and public GitHub Actions CI verification (tests, 6-process WebRTC loopback & dual APK exports).
+- [ ] **Next — Live Internet & TURN Verification:** Validate real multi-network WebRTC connectivity and forced TURN relay using an operator-hosted WSS/TURN service.
 - [ ] **Release Gate — Physical Android Hardware Certification:** Execute the full 9-part [PHONE_TEST_PROTOCOL.md](PHONE_TEST_PROTOCOL.md) across 6 physical Android devices before removing the `v0.4.0-dev` pre-release gate.
 - [ ] **Production Readiness:** Operator-managed WSS/TURN deployment, release signing keys, and post-playtest balance tuning.
 

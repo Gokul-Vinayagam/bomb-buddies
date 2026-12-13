@@ -73,7 +73,7 @@ jobs:
           name: BombBuddies-site
           path: docs/
       - name: Attach APK to a development release on each push
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
         uses: actions/github-script@v7
         with:
           script: |
@@ -92,7 +92,7 @@ jobs:
             });
             }
   pages:
-    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == github.event.repository.default_branch
     needs: android
     runs-on: ubuntu-latest
     permissions:
