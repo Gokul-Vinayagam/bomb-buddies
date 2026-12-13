@@ -7,13 +7,16 @@ from pathlib import Path
 import re
 import subprocess
 import zipfile
+import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--godot',default='godot')
 p.add_argument('--sdk',required=True)
+p.add_argument('--apk',default=str(ROOT/'build/BombBuddies.apk'))
+p.add_argument('--renderer',choices=['mobile','gl_compatibility'],default='mobile')
 args=p.parse_args()
-apk=ROOT/'build/BombBuddies.apk'
+apk=Path(args.apk)
 assert apk.stat().st_size < 80_000_000
 metadata=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','badging',str(apk)],text=True)
 assert "package: name='org.bombbuddies.party'" in metadata
@@ -27,7 +30,8 @@ assert 'org.bombbuddies.party.diagnostics' in manifest
 permissions=subprocess.check_output([str(Path(args.sdk)/'build-tools/34.0.0/aapt'),'dump','permissions',str(apk)],text=True)
 for name in ['INTERNET','ACCESS_WIFI_STATE','ACCESS_NETWORK_STATE','CHANGE_WIFI_MULTICAST_STATE','NEARBY_WIFI_DEVICES']:
     assert 'android.permission.'+name in permissions,name
-output=ROOT/'build/apk-runtime'
+output=ROOT/'build'/('apk-runtime-'+args.renderer)
+if output.exists():shutil.rmtree(output)
 output.mkdir(exist_ok=True)
 with zipfile.ZipFile(apk) as z:
     names=z.namelist()
@@ -39,6 +43,12 @@ with zipfile.ZipFile(apk) as z:
         assert '..' not in relative.parts
         target=output/relative;target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes(z.read(name))
+# Load the actual exported project settings, not source defaults.
+check=output/'check_renderer.gd'
+check.write_text('extends SceneTree\nfunc _initialize():\n\tassert(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "'+args.renderer+'")\n\tassert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "'+args.renderer+'")\n\tprint("PASS exported renderer '+args.renderer+'")\n\tquit()\n')
+verify=subprocess.run([args.godot,'--headless','--path',str(output),'--script',str(check)],capture_output=True,text=True,timeout=30)
+assert verify.returncode==0 and 'PASS exported renderer' in verify.stdout and 'ERROR:' not in verify.stderr, verify.stdout+verify.stderr
+check.unlink()
 result=subprocess.run([args.godot,'--headless','--path',str(output),'--','--smoke'],capture_output=True,text=True,timeout=30)
 text=result.stdout+result.stderr
 assert result.returncode==0,text

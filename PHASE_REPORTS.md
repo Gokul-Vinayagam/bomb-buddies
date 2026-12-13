@@ -63,3 +63,19 @@ Hardware remains **UNVERIFIED**: real multi-touch/emulated mouse behavior, gestu
 ## Publishing status update
 
 User explicitly approved public repository creation at action time. Two browser submissions (including one fresh reload) returned GitHub's “Something went wrong!”; subsequent connector lookup returned 404. Approval is no longer the blocker. Repository creation is failing at GitHub; push, remote Actions, release and Pages are not verified.
+
+## Phase 6 — final desktop verification and renderer variants (13 December)
+
+Files: build_apk.sh; tools/export_compat.py, test_apk_contents.py, render_tests.py, capture_gif.py; tests/integration.py; game/tests/visual.gd, capture_gameplay.gd; main.gd/world_view.gd; screenshots/GIF and evidence under tests/results/v0.3/final/.
+
+Implemented: separate Mobile and Compatibility exports; actual four/five/six-process harness options and mixed-version client project; rendered replay pose/trail checks; gameplay capture; next-platform highlighting. A broad platform-footprint progression experiment timed out at tick 5400 under impairment despite native success. It was reverted to the verified coordinated target rule. Current native summits pass at ticks 1102/1109/1109; latest impaired six-process summit passes at tick 1562, all six grounded at height 27.2, 10,101 packets/498 drops. Human formation ergonomics remain a phone playtest concern.
+
+Tests: formatter/linter/palette, 33 GUT tests/319 assertions, 18 simulations and 50 layouts pass. Compatibility render passes six modes, ragdoll replay transforms, three trail styles and budgets. Mobile desktop render times out after 180 s; not verified. Four/five short impaired runs pass (1,103/59 and 1,391/72 packets/drops). Mixed v0.3 host/five v0.2 clients pass short mode-0 run (1,922/108). Previous complete all-mode and reconnect/host-loss evidence retained. GIF validated as 60 rendered frames at 640×360; known unsupported V-sync warning retained. Desktop headless benchmark 0.1581 ms/tick and 16.54 MiB static memory.
+
+Final APK validation is recorded in TEST_RESULTS.md after build completion. All phone installation, native bridge/share/lifecycle, GPU/thermal/battery, real hotspot and human gameplay tests remain UNVERIFIED.
+
+## Phase 7 — publication preparation, remote blocked
+
+Files: .github/workflows/build.yml, README.md, docs/index.html, AGENTS.md, ACCEPTANCE.md, TEST_RESULTS.md, PHONE_TEST_PROTOCOL.md, V03_CHECKLIST.md. Workflow now builds/validates/artifacts/releases both renderer APKs and copies both into Pages; adds desktop rendering. YAML parses locally. Landing page uses actual scripted desktop GIF. These are prepared changes, not remotely executed evidence.
+
+Public repository creation was authorized. GitHub's creation form failed twice with “Something went wrong!”; repository endpoint still returns 404 on 13 December. Push, Actions, prerelease and Pages remain NOT VERIFIED. No signing keys or credentials are included. Physical release approval remains BLOCKED. No online/WebRTC work.

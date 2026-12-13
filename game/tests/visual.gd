@@ -28,6 +28,15 @@ func _ready() -> void:
 	assert(doll.bodies.size() == 5)
 	for body: RigidBody3D in doll.bodies:
 		assert(body.position.is_finite())
+	var pose_replay := PartyReplay.new()
+	pose_replay.record(0.05, game.sim, game.world)
+	pose_replay.record(0.05, game.sim, game.world)
+	var recorded_pose: Transform3D = pose_replay.frames[0]["ragdolls"][0][0]
+	game.world.finish_effects()
+	pose_replay.start()
+	pose_replay.advance(0.0, game.world)
+	assert(game.world.ragdolls[0].bodies[0].transform.is_equal_approx(recorded_pose))
+	assert(game.world.ragdolls[0].bodies[0].freeze)
 	game.world.finish_effects()
 	assert(game.world.buddies[0].body.visible)
 	assert(game.world.ragdolls.is_empty())
@@ -44,6 +53,22 @@ func _ready() -> void:
 	replay.advance(0.1, game.world)
 	assert(not replay.playing)
 	game.world.finish_effects()
+	for style: int in range(1, 4):
+		var trail := CosmeticTrail.new()
+		game.world.add_child(trail)
+		trail.build(style)
+		assert(trail.pieces.size() == 12)
+		for budget: int in [4, 8, 12]:
+			trail.budget = budget
+			for step: int in range(15):
+				trail.sample(Vector3(step, 1, 0), true, 0.07)
+				await get_tree().process_frame
+			for index: int in range(budget, 12):
+				assert(not trail.pieces[index].visible)
+		trail.sample(Vector3.ZERO, false, 1.0)
+		for piece: MeshInstance3D in trail.pieces:
+			assert(not piece.visible)
+		trail.queue_free()
 	var quality := DeviceQuality.new()
 	for level: int in range(3):
 		quality.level = level
@@ -59,7 +84,7 @@ func _ready() -> void:
 		if mode == 2:
 			assert(game.rope.joints.size() == 20)
 			assert(game.world.rope_segments.size() == 20)
-	print("PASS rendered six modes, animation, ragdoll, native rope and three quality budgets")
+	print("PASS six rendered modes, replay poses, three trails and three quality budgets")
 	game.leave()
 	game.queue_free()
 	await get_tree().create_timer(0.3).timeout

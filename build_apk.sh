@@ -30,3 +30,6 @@ p = Path('build/BombBuddies.apk')
 assert p.stat().st_size < 80_000_000, 'APK exceeds 80 MB budget'
 print(f'Built {p} ({p.stat().st_size / 1_000_000:.1f} MB)')
 PY_SIZE
+
+python3 tools/export_compat.py
+"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/BombBuddies-Compatibility.apk

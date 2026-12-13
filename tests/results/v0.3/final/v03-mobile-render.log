@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/ce141c827864/bomb-buddies/tools/render_tests.py", line 30, in <module>
+    result=subprocess.run(command,env=env,capture_output=True,text=True,timeout=180)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/workspace/scratch/ce141c827864/toolchain/Godot_v4.3-stable_linux.x86_64', '--display-driver', 'x11', '--rendering-method', 'mobile', '--audio-driver', 'Dummy', '--disable-vsync', '--path', '/workspace/scratch/ce141c827864/bomb-buddies/game', 'res://tests/layout.tscn', '--', '--screenshots=/workspace/scratch/ce141c827864/bomb-buddies/docs/screenshots']' timed out after 180 seconds

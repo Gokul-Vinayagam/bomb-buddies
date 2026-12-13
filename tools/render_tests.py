@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--godot',default=os.environ.get('GODOT','godot'))
 parser.add_argument('--xvfb')
+parser.add_argument('--renderer', choices=['gl_compatibility','mobile'], default='gl_compatibility')
 args=parser.parse_args()
 env=os.environ.copy()
 server=None
@@ -25,7 +26,7 @@ if args.xvfb:
     env['LIBGL_ALWAYS_SOFTWARE']='1'
 try:
     for scene,arguments in [('layout',['--screenshots='+str(ROOT/'docs/screenshots')]),('visual',['--image='+str(ROOT/'docs/gameplay.png')])]:
-        command=[args.godot,'--display-driver','x11','--rendering-method','gl_compatibility','--audio-driver','Dummy','--disable-vsync','--path',str(ROOT/'game'),f'res://tests/{scene}.tscn','--',*arguments]
+        command=[args.godot,'--display-driver','x11','--rendering-method',args.renderer,'--audio-driver','Dummy','--disable-vsync','--path',str(ROOT/'game'),f'res://tests/{scene}.tscn','--',*arguments]
         result=subprocess.run(command,env=env,capture_output=True,text=True,timeout=180)
         output=result.stdout+result.stderr
         print(output)

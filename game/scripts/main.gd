@@ -20,6 +20,7 @@ var test_mode := 0
 var test_arena := 0
 var test_wait := 0.0
 var test_host := false
+var test_players := 6
 var is_saboteur := false
 var puzzle: RepairPanel
 var repair_station := -1
@@ -42,6 +43,8 @@ func _ready() -> void:
 			Profile.data["token"] = arg.sha256_text()
 		if arg.begins_with("--ticks="):
 			test_ticks = int(arg.trim_prefix("--ticks="))
+		if arg.begins_with("--players="):
+			test_players = clampi(int(arg.trim_prefix("--players=")), 4, 6)
 		if arg.begins_with("--mode="):
 			test_mode = int(arg.trim_prefix("--mode="))
 		if arg.begins_with("--arena="):
@@ -450,10 +453,10 @@ func _process(delta: float) -> void:
 			world.camera.look_at(Vector3(0, 1, 0))
 	if test_host and not running and sim == null:
 		test_wait += delta
-		if session.members.size() == 6:
-			start_local(test_mode, test_arena, true)
+		if session.members.size() == test_players:
+			start_local(test_mode, test_arena, false)
 		elif test_wait > 20:
-			push_error("Five test clients did not connect")
+			push_error("Expected test clients did not connect")
 			get_tree().quit(3)
 	if not running:
 		return
@@ -489,6 +492,11 @@ func _process(delta: float) -> void:
 		menu.message.text = (
 			"HOT BOMB: Buddy %s · %ds until BOOM"
 			% [Palette.MARKERS[sim.carrier], (sim.fuse + 59) / 60]
+		)
+	elif sim.mode == 2:
+		menu.message.text = (
+			"Platform %d/24 · Gather on the teal platform; wait for every buddy."
+			% (sim.task_progress + 1)
 		)
 	elif sim.mode == 4:
 		menu.message.text = (

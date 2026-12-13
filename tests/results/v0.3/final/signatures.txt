@@ -1,0 +1,1 @@
+Both final APK exports: APK Signature Scheme v2 verification PASS, one signer each. Development signing only.

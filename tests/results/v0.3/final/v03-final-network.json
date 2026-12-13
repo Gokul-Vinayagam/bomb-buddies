@@ -1,0 +1,351 @@
+[
+  {
+    "mode": 0,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5400,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5412,
+        "slot": 3,
+        "snapshots": 2540
+      },
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5413,
+        "slot": 4,
+        "snapshots": 2533
+      },
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5412,
+        "slot": 5,
+        "snapshots": 2526
+      },
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5412,
+        "slot": 2,
+        "snapshots": 2544
+      },
+      {
+        "mode": 0,
+        "winner": 5,
+        "tick": 5412,
+        "slot": 1,
+        "snapshots": 2573
+      }
+    ],
+    "summit": null,
+    "udp_packets": 40005,
+    "udp_dropped": 1929
+  },
+  {
+    "mode": 1,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3000,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3026,
+        "slot": 3,
+        "snapshots": 1430
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3011,
+        "slot": 4,
+        "snapshots": 1432
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3012,
+        "slot": 5,
+        "snapshots": 1402
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3013,
+        "slot": 1,
+        "snapshots": 1433
+      },
+      {
+        "mode": 1,
+        "winner": 0,
+        "tick": 3013,
+        "slot": 2,
+        "snapshots": 1419
+      }
+    ],
+    "summit": null,
+    "udp_packets": 23401,
+    "udp_dropped": 1134
+  },
+  {
+    "mode": 2,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1558,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1570,
+        "slot": 3,
+        "snapshots": 748
+      },
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1570,
+        "slot": 5,
+        "snapshots": 737
+      },
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1571,
+        "slot": 4,
+        "snapshots": 744
+      },
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1570,
+        "slot": 1,
+        "snapshots": 731
+      },
+      {
+        "mode": 2,
+        "winner": 0,
+        "tick": 1571,
+        "slot": 2,
+        "snapshots": 726
+      }
+    ],
+    "summit": [
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 0
+      },
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 1
+      },
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 2
+      },
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 3
+      },
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 4
+      },
+      {
+        "ground": true,
+        "height": 27.2000007629395,
+        "slot": 5
+      }
+    ],
+    "udp_packets": 10026,
+    "udp_dropped": 487
+  },
+  {
+    "mode": 3,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1018,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1031,
+        "slot": 3,
+        "snapshots": 483
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1030,
+        "slot": 4,
+        "snapshots": 488
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1031,
+        "slot": 5,
+        "snapshots": 483
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1031,
+        "slot": 2,
+        "snapshots": 484
+      },
+      {
+        "mode": 3,
+        "winner": 0,
+        "tick": 1031,
+        "slot": 1,
+        "snapshots": 475
+      }
+    ],
+    "summit": null,
+    "udp_packets": 6778,
+    "udp_dropped": 325
+  },
+  {
+    "mode": 4,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5400,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5413,
+        "slot": 3,
+        "snapshots": 2554
+      },
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5412,
+        "slot": 4,
+        "snapshots": 2543
+      },
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5412,
+        "slot": 5,
+        "snapshots": 2560
+      },
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5413,
+        "slot": 1,
+        "snapshots": 2543
+      },
+      {
+        "mode": 4,
+        "winner": 4,
+        "tick": 5413,
+        "slot": 2,
+        "snapshots": 2582
+      }
+    ],
+    "summit": null,
+    "udp_packets": 41748,
+    "udp_dropped": 2018
+  },
+  {
+    "mode": 5,
+    "players": 6,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1299,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1311,
+        "slot": 3,
+        "snapshots": 618
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1311,
+        "slot": 5,
+        "snapshots": 625
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1312,
+        "slot": 4,
+        "snapshots": 608
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1311,
+        "slot": 1,
+        "snapshots": 620
+      },
+      {
+        "mode": 5,
+        "winner": 0,
+        "tick": 1311,
+        "slot": 2,
+        "snapshots": 606
+      }
+    ],
+    "summit": null,
+    "udp_packets": 8949,
+    "udp_dropped": 425
+  }
+]

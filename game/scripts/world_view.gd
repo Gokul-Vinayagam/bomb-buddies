@@ -172,6 +172,11 @@ func render(sim: MatchSim, delta: float, local_slot: int = 0) -> void:
 		platforms[index].position = surfaces[index]["p"]
 		floors[index].position = surfaces[index]["p"]
 		platforms[index].scale = surfaces[index]["s"]
+		if sim.mode == 2:
+			var material: StandardMaterial3D = platforms[index].material_override
+			material.albedo_color = (
+				Palette.TEAL if index == sim.task_progress + 1 else Palette.ARENAS[arena]
+			)
 	for index: int in range(buddies.size()):
 		var state: Dictionary = sim.players[index]
 		buddies[index].body.visible = not (

@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/ce141c827864/bomb-buddies/tests/integration.py", line 103, in <module>
+    asyncio.run(main())
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/ce141c827864/bomb-buddies/tests/integration.py", line 97, in main
+    reports.append(await match(args.godot, mode, args.ticks, args.stress, args.room_code, args.client_project, args.players))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/ce141c827864/bomb-buddies/tests/integration.py", line 64, in match
+    assert results[0]['winner'] == 0 and results[0]['tick'] < ticks, ('Climb timeout is a failure', results)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('Climb timeout is a failure', [{'mode': 2, 'winner': -1, 'tick': 5400, 'slot': 0, 'snapshots': 0}, {'mode': 2, 'winner': -1, 'tick': 5413, 'slot': 3, 'snapshots': 2569}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 5, 'snapshots': 2569}, {'mode': 2, 'winner': -1, 'tick': 5413, 'slot': 4, 'snapshots': 2480}, {'mode': 2, 'winner': -1, 'tick': 5413, 'slot': 1, 'snapshots': 2567}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 2, 'snapshots': 2549}])

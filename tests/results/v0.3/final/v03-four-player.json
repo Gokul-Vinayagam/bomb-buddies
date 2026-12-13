@@ -1,0 +1,41 @@
+[
+  {
+    "mode": 0,
+    "players": 4,
+    "stress": true,
+    "room_code_without_discovery": true,
+    "results": [
+      {
+        "mode": 0,
+        "winner": 3,
+        "tick": 360,
+        "slot": 0,
+        "snapshots": 0
+      },
+      {
+        "mode": 0,
+        "winner": 3,
+        "tick": 372,
+        "slot": 1,
+        "snapshots": 175
+      },
+      {
+        "mode": 0,
+        "winner": 3,
+        "tick": 372,
+        "slot": 3,
+        "snapshots": 171
+      },
+      {
+        "mode": 0,
+        "winner": 3,
+        "tick": 374,
+        "slot": 2,
+        "snapshots": 163
+      }
+    ],
+    "summit": null,
+    "udp_packets": 1103,
+    "udp_dropped": 59
+  }
+]
