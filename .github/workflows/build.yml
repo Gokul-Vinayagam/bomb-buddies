@@ -16,18 +16,21 @@ jobs:
       GODOT: godot
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install lint tools
+      - name: Install Python 3.12 and lint tools
         run: |
-          python -m pip install gdtoolkit==4.5.0 pillow -r online/requirements.txt
-          python tools/install_webrtc.py
-          apt-get update && apt-get install -y xvfb libgl1-mesa-dri
+          apt-get update && apt-get install -y curl ca-certificates xvfb libgl1-mesa-dri
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          uv python install 3.12
+          uv venv --python 3.12 /opt/bb-py
+          uv pip install --python /opt/bb-py/bin/python gdtoolkit==4.5.0 pillow -r online/requirements.txt
+          echo "/opt/bb-py/bin" >> "$GITHUB_PATH"
+          /opt/bb-py/bin/python tools/install_webrtc.py
+        shell: bash
       - name: Unit, palette and layout checks
         run: |
           mkdir -p build/reports

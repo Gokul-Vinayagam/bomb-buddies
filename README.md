@@ -116,7 +116,7 @@ All screenshots below are **genuine Godot 4.3 renders** captured directly from t
       <img src="docs/screenshots/1280x720-settings.png" alt="Audio, quality, and accessibility comfort settings" width="100%" />
       <br />
       <strong>Settings &amp; Comfort Options</strong><br />
-      <sub>Audio sliders, Auto/Low/Med/High quality, haptics, shake, reduced motion</sub>
+      <sub>Audio sliders, quality presets, haptics &amp; reduced motion</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/screenshots/1280x720-onboarding.png" alt="How to play onboarding instructions screen" width="100%" />
@@ -229,15 +229,15 @@ The **ONLINE** screen supports remote play over **native WebRTC** (`godotengine/
 ### System Flow
 
 ```mermaid
-flowchart LR
-    Input["PartyControls<br/>(Touch / WASD / Gamepad)"] -->|Packed bits @ 60 Hz| Main["main.gd<br/>Client Prediction & Reconciliation"]
-    Main -->|Local / ENet UDP 47778| Session["PartySession<br/>Host Authority & 30 s Slot Reservations"]
+flowchart TD
+    Input["PartyControls (Touch / WASD / Gamepad)<br/>Packed bits @ 60 Hz"] --> Main["main.gd<br/>Client Prediction & Reconciliation"]
+    Main -->|ENet UDP 47778| Session["PartySession<br/>Host Authority & 30 s Reservations"]
     Main -->|WebRTCMultiplayerPeer| Session
     OnlineUI["ONLINE Screen"] -->|WSS Signaling| Server["online/server.py<br/>Offer / Answer / ICE Relay"]
     Server -->|WebRTC Handshake| Session
-    Session -->|Authoritative 60 Hz Tick| Sim["MatchSim & Motion<br/>(Shared Rules & Physics)"]
-    Sim -->|30 Hz Delta Snapshots<br/>34 B/player + Reliable Events| Codec["PacketCodec v1"]
-    Codec -->|Snapshots + 200 ms Deadlines| View["WorldView / BuddyView / ExplosionView / PartyAudio<br/>(Separated Procedural Presentation & 20 Hz Replay)"]
+    Session -->|60 Hz Simulation| Sim["MatchSim & Motion<br/>Authoritative Rules & Physics"]
+    Sim -->|30 Hz Delta Snapshots<br/>34 B/player + RPC Events| Codec["PacketCodec v1"]
+    Codec -->|Snapshots + 200 ms Deadlines| View["WorldView / BuddyView / ExplosionView / PartyAudio<br/>Procedural Presentation & 20 Hz Replay"]
 ```
 
 ### Technology Stack
