@@ -1,46 +1,43 @@
-# BOMB BUDDIES v0.3.0-dev — release approval BLOCKED
+# BOMB BUDDIES v0.4.0-dev — release approval BLOCKED
 
-Updated 13 December 2026. No physical Android data exists. No Phase 8 / WebRTC work.
-Implementation, desktop tests and Android builds do not verify phone behavior.
+Updated 13 December 2026. No physical Android testing has occurred. Phase 8 is
+now authorized; implementation does not establish operational online service.
 
-| Item | Implemented | Desktop tested | Android build tested | Real-device tested |
-| --- | --- | --- | --- | --- |
-| Audit/preservation | v0.2 baseline and protocol retained; phase commits | Baseline 18 GUT / 187 assertions; current results in TEST_RESULTS.md | v0.2 export/signature/resource smoke passed | UNVERIFIED |
-| Diagnostics | Device/version/time, Wi-Fi/interfaces/routes/gateway, sockets/scans/code failures, RTT/jitter/gaps, FPS/frame time/memory, power/thermal, lock/lifecycle/share failures; bounded log and visible bridge errors | Failure handling and reports covered by GUT | Java bridge/provider build passed; final variants tracked in TEST_RESULTS.md | UNVERIFIED |
-| Offline networking | Interface-aware bounded probes, code/manual IP, reconnection reservations, authoritative host | Six-process impaired matches; four/five-process short joins; subnet fallback; reconnect/host loss | Included in APK | UNVERIFIED |
-| Chained Climb | 21 native bodies/20 joints, bounded authoritative feedback, cooperative staging/checkpoint recovery, summit requires six landings; timeout fails | Previous summit pass; final revalidation in TEST_RESULTS.md. Broad platform-gate experiment FAILED network test and was reverted | Included in APK | UNVERIFIED |
-| Visual completion | Squash/stretch, expressions, hats, emotes, water/confetti, ragdoll recovery, victory, three cosmetic trails, 11-item earnable catalog, wiring/fuse screens, scene replay | GUT and six-mode rendering; additional pose/trail checks tracked in TEST_RESULTS.md | Included in APK | UNVERIFIED |
-| Mobile optimization | Mobile and Compatibility exports; shadows/particle/trail budgets; auto downgrade below 55 FPS for 3 s | Policy/budget tests pass. Desktop Mobile render attempt TIMEOUT; no Vulkan performance claim | PASS both exports, v2 signatures and packaged renderer/resource smoke | UNVERIFIED |
-| Usability | Arbitrary drag/save touch layout, multitouch, safe-area margins, onboarding, audio/haptic/comfort settings | 50 layouts; drag/persistence/multitouch/safe-area GUT | Included in APK | UNVERIFIED |
-| Publishing | Dual APK workflow, prerelease/Pages setup, screenshots and actual scripted desktop GIF | Local preparation only | Local builds only | UNVERIFIED |
-| Remote publishing | Public creation authorized; GitHub form returned error twice; connector still 404 on 13 December | NOT VERIFIED: push, Actions, prerelease, Pages | Remote artifact NOT VERIFIED | UNVERIFIED |
+| Area | Implemented | Desktop tested | APK build tested | Real Android | Remote deployment |
+| --- | --- | --- | --- | --- | --- |
+| Existing six modes, arenas, cosmetics/progression, animation, controls, replay | Retained from v0.3 | 18 mode/arena simulations; rendered six modes; 37 GUT / 334 assertions | Both variants pass | UNVERIFIED | Pending push |
+| Chained Climb | Native joints, six-player summit, checkpoint recovery after lower-platform falls | Three native summits; impaired six-process summit at tick 1449, all six grounded at 27.2 | Included | UNVERIFIED | Not applicable |
+| LAN/hotspot | ENet preserved, discovery/code/IP and reserved slots | Final all-mode/reconnect results in TEST_RESULTS.md | Included | UNVERIFIED | Not required for LAN |
+| Android diagnostics and sharing | Retained bounded device/network/lifecycle/frame/memory reports | Existing regression checks pass | Java/provider and resources pass | UNVERIFIED | Not applicable |
+| Mobile/Compatibility renderers | Both exports; adaptive budgets retained | Compatibility rendering pass; no new Mobile GPU measurement | Both arm64 APKs and v2 signatures pass | UNVERIFIED: FPS/thermal/battery/memory | Artifacts pending |
+| Online native transport | Official Godot 4.3+ WebRTC extension, host/client channels, existing authoritative RPCs, ONLINE screen | Validation tests pass; real six-process ICE connection FAILS environment interface enumeration | Android arm64 library present; desktop smoke uses Linux counterpart | UNVERIFIED | No operational endpoint |
+| Signaling/invites | WSS room creation/join, bounded routing, peer IDs, capacity and cleanup | Two async protocol tests pass, including malformed data, spoofed sender, late ICE and reconnect/host loss | Client included | UNVERIFIED | Deployment files prepared only |
+| STUN/TURN | Configurable in-memory ICE settings and useful failure/timeout messages | Actual relay/NAT traversal NOT VERIFIED | Configuration included | UNVERIFIED | Operator credentials/service needed |
+| Online reconnect and all-mode play | Existing session reservations/authority reused | End-to-end WebRTC reconnect and matches NOT VERIFIED | Included | UNVERIFIED | NOT VERIFIED |
+| Public repository | Correct public owner/name exists | Connector and browser verified creation | Not applicable | Not applicable | Code push, Actions, prerelease and Pages pending |
 
-## Physical release gates — all unverified
+## Physical release gates — all UNVERIFIED
 
-| Gate | Status |
-| --- | --- |
-| Phone models and Android versions | **unverified — no devices tested** |
-| APK installs and starts on Android 8+ arm64 | **unverified** |
-| Six phones join a hotspot without internet and finish a match | **unverified** |
-| Broadcast, subnet probe and room-code joins on real hotspots | **unverified** |
-| Local IP selection with Wi-Fi, hotspot, VPN and multiple interfaces | **unverified** |
-| Multicast acquire/release and Android background/resume | **unverified** |
-| Log sharing and all Android bridge failure cases | **unverified** |
-| Measured ping/jitter/loss, including hotspot RTT <60 ms | **unverified** |
-| Sustained 60 FPS, 3 s adaptation and thermal behavior | **unverified** |
-| Touch responsiveness, layout, ergonomics and notch handling | **unverified** |
-| Cross-phone explosion presentation skew | **unverified** |
-| Crashes, visual bugs, audio, save/reinstall behavior | **unverified** |
-| Human playability and balance for all six modes | **unverified** |
+Installation/startup; six actual phones; offline hotspot/broadcast/probe/code/manual
+IP; multiple interfaces/client isolation; multicast lock and background/resume;
+sharing/permissions/errors; sustained FPS/frame time/memory/thermal/battery; touch
+and notch ergonomics; audio/haptics; visual feel and human balance; cross-phone
+explosion skew; separate-network online/forced TURN/reconnect/host loss.
+Follow PHONE_TEST_PROTOCOL.md and attach measured evidence before changing a gate.
 
-## Limitations and not implemented
+## Limits and external requirements
 
-- GPU timing is unavailable; diagnostics label it unavailable. Battery telemetry is whole-device, not isolated app energy. Hotspot identity cannot be inferred reliably from Wi-Fi connection state.
-- No measured Android FPS, frame time, memory, thermal, battery, RTT, jitter, radio loss or explosion skew. Snapshot gaps are an application estimate.
-- Native rope links have collision disabled to avoid snagging; player/platform collision remains authoritative kinematic motion. Human climbing balance remains unverified.
-- Replay records scene state, camera, rope and ragdoll poses; explosion particles are recreated from events, not recorded particle by particle.
-- Legacy repair input remains compatible; new fuse UI uses host-validated ascending commands. No client-supplied solved result is trusted.
-- Room codes cannot bypass AP isolation. Subnet probing is bounded to selected local prefixes; manual IP handles other addresses.
-- No full skeletal ragdoll, radial blur, host migration, production signing or online/WebRTC implementation.
-- Layout tests cover five aspect ratios, not every device notch, text locale or real finger geometry.
-- Follow PHONE_TEST_PROTOCOL.md before changing any physical gate. Preserve tests/results/v0.2/ as historical evidence.
+- No production signaling or TURN deployment, credentials, production signing,
+  Android installation or internet-connectivity result is claimed.
+- Native ICE reports `getifaddrs failed, errno=1` here; the real-process test fails
+  rather than substituting simulation. Remote CI on a suitable runner must verify it.
+- Hosts remain trusted authorities. No host migration, public room directory or
+  dedicated-server anti-cheat is implemented; online discovery uses invite codes.
+- Reconnect reserves a gameplay slot for 30 seconds; online reconnection still
+  requires an end-to-end transport test. Signaling restart loses in-memory rooms.
+- GPU timing is unavailable. Battery telemetry is whole-device. Snapshot gaps
+  estimate application loss, not radio loss. No zero-latency/60-FPS claim.
+- Rope link collision is disabled; player/platform collision stays authoritative.
+  Replay reconstructs particle effects from events, rather than recording every particle.
+- Original MIT license retained; upstream native dependency notices installed by
+  the pinned installer. Secrets, signing keys and personal diagnostics are excluded.

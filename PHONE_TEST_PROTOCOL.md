@@ -13,3 +13,13 @@ Record model, Android version, APK SHA256 and renderer for each device. Do not r
 9. Record multiple phones together with a high-frame-rate camera to measure explosion presentation skew. Check puzzles, cosmetics, replay, ragdoll recovery and victory animations visually.
 
 For every case record PASS/FAIL, evidence filename, measured values, reproduction steps and crashes/warnings. Until supplied evidence is reviewed, every physical gate remains **UNVERIFIED**, and release approval is **BLOCKED**. Phase 8 / WebRTC is excluded.
+
+
+## v0.4 online additions — UNVERIFIED
+
+Install both renderer variants with the native WebRTC library. Use an operator-owned
+WSS endpoint and short-lived TURN credentials. Test six devices on separate networks,
+then force relay at the operator network to confirm TURN operation. Record negotiated
+route/relay evidence without secrets. Test expired credentials, blocked UDP/TCP/TLS,
+failed signaling/ICE, reserved-slot reconnect and host loss. Test all modes including
+six-player summit. Desktop signaling success alone does not pass any online gate.

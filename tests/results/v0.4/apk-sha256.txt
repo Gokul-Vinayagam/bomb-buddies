@@ -1,0 +1,2 @@
+61a9a9c904f7f6b842a9570a97f2c082600b5418ddfc99aa7a9900b06a171f93  BombBuddies-Compatibility.apk (28352435 bytes)
+7a0564536ab2446390e7a5c5166865caedde7bfc3c892b3cb8edc113eb7a6980  BombBuddies.apk (28352567 bytes)

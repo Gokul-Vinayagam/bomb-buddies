@@ -1,0 +1,7 @@
+test_malformed_missing_room_and_capacity (test_server.SignalingTests.test_malformed_missing_room_and_capacity) ... ok
+test_room_routing_rejoin_and_host_loss (test_server.SignalingTests.test_room_routing_rejoin_and_host_loss) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.146s
+
+OK

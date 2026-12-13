@@ -1,0 +1,2 @@
+PASS reconnect: same installation recovered slot 5 and finished match
+PASS host loss: all five clients returned cleanly

@@ -25,7 +25,8 @@ jobs:
           java-version: '17'
       - name: Install lint tools
         run: |
-          python -m pip install gdtoolkit==4.5.0 pillow
+          python -m pip install gdtoolkit==4.5.0 pillow -r online/requirements.txt
+          python tools/install_webrtc.py
           apt-get update && apt-get install -y xvfb libgl1-mesa-dri
       - name: Unit, palette and layout checks
         run: |
@@ -36,6 +37,10 @@ jobs:
         shell: bash
       - name: Render layouts and gameplay
         run: python tools/render_tests.py --xvfb /usr/bin/Xvfb
+      - name: Signaling and native WebRTC loopback
+        run: |
+          python -m unittest discover -s online -p 'test_*.py' -v
+          python tests/online_integration.py
       - name: Six-process impaired network matches
         run: python tests/integration.py --stress --room-code --output build/reports/network.json
       - name: Disconnect and reconnect checks
@@ -54,6 +59,7 @@ jobs:
           sha256sum build/BombBuddies*.apk > build/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: BombBuddies-Android
           path: |
             build/BombBuddies*.apk
@@ -69,11 +75,11 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const tag = `build-${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}`;
+            const tag = `v0.4.0-dev.${context.runId}.${process.env.GITHUB_RUN_ATTEMPT}`;
             const release = await github.rest.repos.createRelease({
               ...context.repo, tag_name: tag, target_commitish: context.sha,
               name: `BOMB BUDDIES ${context.sha.slice(0, 7)}`,
-              body: 'Signed debug build. See ACCEPTANCE.md for verified checks and remaining release gates.',
+              body: 'Development signing only. Mobile and Compatibility APKs included. Physical Android gates remain UNVERIFIED; online service deployment requires operator setup. See CHANGELOG.md, TEST_RESULTS.md and ACCEPTANCE.md at this commit.',
               draft: false, prerelease: true
             });
             for (const name of ['BombBuddies.apk', 'BombBuddies-Compatibility.apk', 'SHA256SUMS.txt']) {

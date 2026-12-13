@@ -1,0 +1,21 @@
+{"mode": 0, "players": 6, "stress": true, "room_code_without_discovery": true, "results": [{"mode": 0, "winner": 1, "tick": 5400, "slot": 0, "snapshots": 0}, {"mode": 0, "winner": 1, "tick": 5412, "slot": 4, "snapshots": 2567}, {"mode": 0, "winner": 1, "tick": 5412, "slot": 5, "snapshots": 2507}, {"mode": 0, "winner": 1, "tick": 5413, "slot": 3, "snapshots": 2526}, {"mode": 0, "winner": 1, "tick": 5413, "slot": 1, "snapshots": 2558}, {"mode": 0, "winner": 1, "tick": 5413, "slot": 2, "snapshots": 2561}], "summit": null, "udp_packets": 40486, "udp_dropped": 1937}
+{"mode": 1, "players": 6, "stress": true, "room_code_without_discovery": true, "results": [{"mode": 1, "winner": 0, "tick": 2400, "slot": 0, "snapshots": 0}, {"mode": 1, "winner": 0, "tick": 2413, "slot": 3, "snapshots": 1139}, {"mode": 1, "winner": 0, "tick": 2412, "slot": 5, "snapshots": 1135}, {"mode": 1, "winner": 0, "tick": 2411, "slot": 4, "snapshots": 1125}, {"mode": 1, "winner": 0, "tick": 2411, "slot": 2, "snapshots": 1133}, {"mode": 1, "winner": 0, "tick": 2412, "slot": 1, "snapshots": 1131}], "summit": null, "udp_packets": 15908, "udp_dropped": 784}
+Traceback (most recent call last):
+  File "<project>/tests/integration.py", line 103, in <module>
+    asyncio.run(main())
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "<project>/tests/integration.py", line 97, in main
+    reports.append(await match(args.godot, mode, args.ticks, args.stress, args.room_code, args.client_project, args.players))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/tests/integration.py", line 64, in match
+    assert results[0]['winner'] == 0 and results[0]['tick'] < ticks, ('Climb timeout is a failure', results)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('Climb timeout is a failure', [{'mode': 2, 'winner': -1, 'tick': 5400, 'slot': 0, 'snapshots': 0}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 3, 'snapshots': 2566}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 5, 'snapshots': 2523}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 4, 'snapshots': 2525}, {'mode': 2, 'winner': -1, 'tick': 5413, 'slot': 2, 'snapshots': 2549}, {'mode': 2, 'winner': -1, 'tick': 5412, 'slot': 1, 'snapshots': 2579}])

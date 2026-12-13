@@ -1,0 +1,1 @@
+Both final v0.4 development APKs passed APK Signature Scheme v2 verification; one signer each. No production signing.

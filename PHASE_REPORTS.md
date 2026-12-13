@@ -79,3 +79,65 @@ Final APK validation is recorded in TEST_RESULTS.md after build completion. All 
 Files: .github/workflows/build.yml, README.md, docs/index.html, AGENTS.md, ACCEPTANCE.md, TEST_RESULTS.md, PHONE_TEST_PROTOCOL.md, V03_CHECKLIST.md. Workflow now builds/validates/artifacts/releases both renderer APKs and copies both into Pages; adds desktop rendering. YAML parses locally. Landing page uses actual scripted desktop GIF. These are prepared changes, not remotely executed evidence.
 
 Public repository creation was authorized. GitHub's creation form failed twice with “Something went wrong!”; repository endpoint still returns 404 on 13 December. Push, Actions, prerelease and Pages remain NOT VERIFIED. No signing keys or credentials are included. Physical release approval remains BLOCKED. No online/WebRTC work.
+
+## v0.4 Phase 8 integration — in progress, 13 December 2026
+
+The v0.4 request authorizes online/WebRTC and supersedes the earlier prohibition.
+Preserved the v0.3 systems and RPC signatures. Added OnlineTransport, configurable
+ONLINE screen, WebSocket signaling service, pinned official webrtc-native 1.2.2
+installer (Godot 4.3+, Android arm64 debug/release binaries), protocol/GUT/process
+harnesses, and online deployment documentation. Session accepts MultiplayerPeer
+while retaining ENet-specific timeout configuration and host authority.
+
+Signaling tests pass malformed messages, missing rooms, six-peer capacity,
+server-assigned sender identity, negotiation role validation, disconnection,
+rejoin and host-loss cleanup. Native six-process WebRTC attempted but FAILS:
+getifaddrs returns errno 1 in this execution environment, then ICE has no host
+candidates. No online operational claim is made. External WSS/TURN configuration,
+actual relay connectivity and physical Android remain unverified.
+
+An earlier LAN run completed its match then exited -11. Builds were rewriting
+mapped native libraries concurrently. Installer now leaves matching files unchanged
+and atomically replaces changed files; inode/mtime regression check passed. This
+is a plausible cause, not a claim proven until fresh LAN regression finishes.
+Session also explicitly closes its transport during tree exit.
+
+Public repository creation succeeded and was independently confirmed by the
+GitHub connector. Local GitHub CLI is not authenticated; history-preserving push,
+Actions, artifacts, prerelease and Pages remain pending. No remote content replaced.
+Existing MIT LICENSE retained. Contribution, security, bug-report, architecture,
+operator setup and changelog documents prepared. No credentials committed.
+
+
+### v0.4 regression follow-up
+
+Fresh all-mode LAN testing exposed a Chained Climb timeout after modes 0/1 passed
+with clean exits. Added recovery when a grounded buddy falls more than 1.3 units
+below the next platform: return the group to its last checkpoint, instead of
+waiting for a void fall that the base floor prevents. Added a focused regression
+for a lower-platform landing. Native three-arena summit checks remain passing;
+the impaired six-process rerun reached a six-player grounded summit at tick 1449.
+37 GUT tests / 334 assertions and 55 layouts pass. No human gameplay claim follows.
+
+Additional corrections: reject cleartext endpoint authority tricks, scope late
+ICE errors to the departed peer instead of closing the host room, preserve the
+existing MIT license, and supply a Linux native library explicitly for desktop
+APK-resource smoke (Android ELF presence is validated separately). The latter is
+not Android binary execution. The online layout and all six modes rendered under
+Compatibility; the known unsupported V-sync warning remains in the log.
+
+
+### v0.4 final local evidence checkpoint
+
+All six LAN modes pass across the two fresh runs: 157,301 UDP packets, 7,608
+intentionally dropped (4.84%); all peers agree on winners. Reconnect restored
+reserved slot 5 and finished; host loss returned all five guests cleanly.
+Both final APKs pass v2 signatures, renderer settings, arm64 native WebRTC library,
+package/provider/permission checks and desktop exported-resource smoke. Mobile
+28,352,567 bytes; Compatibility 28,352,435 bytes. SHA256 values are in v0.4 evidence.
+37 GUT tests / 334 assertions, 18 simulations, 55 layouts and three native summits
+pass. Original failure logs retained with local paths redacted. Source commit
+7a19a89 contains the integration and recovery fix. Remote push needs authenticated
+Git access; no Actions/artifact/prerelease/Pages success claimed. Online native
+connection and every physical-device gate remain unverified. No production
+signaling/TURN service or credentials are supplied.
