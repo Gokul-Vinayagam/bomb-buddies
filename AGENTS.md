@@ -10,3 +10,5 @@ Keep v0.2 evidence immutable. Record each phase and commit only after tools/chec
 A Chained Climb timeout is a failure; require all six players to reach the summit.
 Never label desktop or Android-build tests as real-device tests. Release remains blocked without phone measurements.
 No Phase 8, WebRTC or internet multiplayer work. Diagnostics must exclude persistent personal/network identifiers.
+
+Keep renderer variants independently exported and validate their packaged settings. A failed network summit cannot be accepted based on a native-only simulation pass. Never run ENet harnesses concurrently on the same ports.

@@ -25,7 +25,8 @@ jobs:
           java-version: '17'
       - name: Install lint tools
         run: |
-          python -m pip install gdtoolkit==4.5.0
+          python -m pip install gdtoolkit==4.5.0 pillow
+          apt-get update && apt-get install -y xvfb libgl1-mesa-dri
       - name: Unit, palette and layout checks
         run: |
           mkdir -p build/reports
@@ -33,6 +34,8 @@ jobs:
           tools/check.sh | tee build/reports/checks.log
           godot --headless --path game --script res://tests/benchmark.gd | tee build/reports/benchmark.log
         shell: bash
+      - name: Render layouts and gameplay
+        run: python tools/render_tests.py --xvfb /usr/bin/Xvfb
       - name: Six-process impaired network matches
         run: python tests/integration.py --stress --room-code --output build/reports/network.json
       - name: Disconnect and reconnect checks
@@ -41,16 +44,19 @@ jobs:
         run: ./build_apk.sh
         shell: bash
       - name: Validate exported package
-        run: python tools/test_apk_contents.py --godot godot --sdk "${ANDROID_HOME:-$GITHUB_WORKSPACE/.cache/android-sdk}"
+        run: |
+          python tools/test_apk_contents.py --godot godot --sdk "${ANDROID_HOME:-$GITHUB_WORKSPACE/.cache/android-sdk}"
+          python tools/test_apk_contents.py --godot godot --sdk "${ANDROID_HOME:-$GITHUB_WORKSPACE/.cache/android-sdk}" --apk build/BombBuddies-Compatibility.apk --renderer gl_compatibility
       - name: Package site and checksums
         run: |
           cp build/BombBuddies.apk docs/BombBuddies.apk
-          sha256sum build/BombBuddies.apk > build/SHA256SUMS.txt
+          cp build/BombBuddies-Compatibility.apk docs/BombBuddies-Compatibility.apk
+          sha256sum build/BombBuddies*.apk > build/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: BombBuddies-Android
           path: |
-            build/BombBuddies.apk
+            build/BombBuddies*.apk
             build/SHA256SUMS.txt
             build/reports/
       - uses: actions/upload-artifact@v4
@@ -70,10 +76,12 @@ jobs:
               body: 'Signed debug build. See ACCEPTANCE.md for verified checks and remaining release gates.',
               draft: false, prerelease: true
             });
+            for (const name of ['BombBuddies.apk', 'BombBuddies-Compatibility.apk', 'SHA256SUMS.txt']) {
             await github.rest.repos.uploadReleaseAsset({
-              ...context.repo, release_id: release.data.id, name: 'BombBuddies.apk',
-              data: fs.readFileSync('build/BombBuddies.apk')
+              ...context.repo, release_id: release.data.id, name,
+              data: fs.readFileSync(`build/${name}`)
             });
+            }
   pages:
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     needs: android

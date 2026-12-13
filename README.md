@@ -1,11 +1,13 @@
-# BOMB BUDDIES
+# BOMB BUDDIES v0.3.0-dev
 
 **A playable Godot 4.3 development project for a local multiplayer party game.**
 This is not a certified, shippable release. Read [ACCEPTANCE.md](ACCEPTANCE.md) for the
 precise verification boundary and feature gaps. All game meshes, shaders and audio
 are authored procedurally. The included GUT framework is a test-only dependency.
 
-![Game capture](docs/gameplay.png)
+![Scripted desktop bot gameplay, Compatibility renderer](docs/gameplay.gif)
+
+**Release approval BLOCKED. No Android phone has been tested.** See [PHONE_TEST_PROTOCOL.md](PHONE_TEST_PROTOCOL.md). Remote repository, Actions, prereleases and Pages remain unverified.
 
 ## Build and play
 
@@ -22,7 +24,7 @@ On Linux or WSL2, from the repository root:
 
 The script downloads the pinned Godot 4.3 engine and Android templates, JDK 17,
 and Android SDK tools when absent; prepares the Android LAN bridge; generates a
-local debug keystore; exports and verifies `build/BombBuddies.apk`; and enforces
+local debug keystore; exports and verifies `build/BombBuddies.apk` (Mobile) and `build/BombBuddies-Compatibility.apk` (OpenGL Compatibility); and enforces
 an 80 MB size limit. Python 3.12 and a shell are the bootstrap prerequisites.
 First build needs internet and several GB of free space. Gameplay does not need
 an internet connection. Build dependencies are cached in `.cache/` and are never
@@ -32,8 +34,7 @@ reuse an installed toolchain. Android 8+ **arm64** is the current export target.
 On desktop, open `game/project.godot` in Godot 4.3 or newer and press Run. Use
 WASD to move, Space to jump, F to throw, E to grab/kick/punch/interact, Q to emote.
 Gamepad left stick and A/X/B map to movement, jump, throw and grab. On phones,
-use the floating left stick and the four right-side buttons. Settings can swap
-control sides and reorder individual buttons in the action grid. Tap EMOTE to open the eight-choice wheel grid.
+use the floating left stick and the four right-side buttons. Settings can swap control sides, drag each button and stick to arbitrary positions, and save the layout. Tap EMOTE to open the eight-choice wheel grid.
 
 For installation, open the APK on an Android device and accept the OS installation
 prompt for that file source. With an authorized USB device, the SDK command is:
