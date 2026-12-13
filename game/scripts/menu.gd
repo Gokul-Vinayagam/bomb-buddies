@@ -2,6 +2,7 @@ class_name MenuUI
 extends CanvasLayer
 
 signal play_requested(mode: int, arena: int, bots: bool)
+signal online_requested(url: String, code: String, servers: Array)
 signal host_requested
 signal join_requested(address: String)
 signal vote_requested(target: int)
@@ -186,7 +187,10 @@ func lobby(note: String = "") -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(right)
-	button_at(right, "HOST LOCAL ROOM", func() -> void: host_requested.emit())
+	var host_row := HBoxContainer.new()
+	right.add_child(host_row)
+	button_at(host_row, "HOST LOCAL ROOM", func() -> void: host_requested.emit())
+	button_at(host_row, "ONLINE", online_settings)
 	label_at(right, "Nearby rooms · same Wi-Fi or hotspot", 18)
 	room_list = VBoxContainer.new()
 	right.add_child(room_list)
@@ -508,3 +512,43 @@ func onboarding() -> void:
 			Profile.save()
 			lobby()
 	)
+
+
+func online_settings() -> void:
+	clear()
+	label_at(content, "ONLINE PARTY · configurable service", 28)
+	label_at(content, "No public service is configured. Enter your operator's WSS endpoint.", 16)
+	var endpoint := LineEdit.new()
+	endpoint.placeholder_text = "wss://your-signaling-host"
+	content.add_child(endpoint)
+	var code := LineEdit.new()
+	code.placeholder_text = "8-character invite code (blank to create)"
+	code.max_length = 8
+	content.add_child(code)
+	var ice_json := LineEdit.new()
+	ice_json.placeholder_text = "ICE servers JSON array; optional for local testing"
+	ice_json.secret = true
+	content.add_child(ice_json)
+	var feedback := label_at(
+		content, "TURN credentials stay in memory; never paste a server secret.", 16
+	)
+	button_at(
+		content,
+		"CONNECT ONLINE",
+		func() -> void:
+			var parser := JSON.new()
+			var text := ice_json.text if not ice_json.text.is_empty() else "[]"
+			if parser.parse(text) != OK or not parser.data is Array:
+				feedback.text = "ICE settings must be a JSON array of server dictionaries."
+				return
+			var servers: Array = parser.data
+			for server: Variant in servers:
+				if not server is Dictionary or not server.has("urls"):
+					feedback.text = "Each ICE server needs urls and optional username/credential."
+					return
+			var url := endpoint.text.strip_edges()
+			var invite := code.text.strip_edges()
+			lobby()
+			online_requested.emit(url, invite, servers)
+	)
+	button_at(content, "BACK", lobby)

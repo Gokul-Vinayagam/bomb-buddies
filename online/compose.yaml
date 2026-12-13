@@ -1,0 +1,21 @@
+services:
+  signaling:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SIGNAL_DOMAIN: ${SIGNAL_DOMAIN:?Set your owned signaling DNS hostname}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - tls_config:/config
+volumes:
+  tls_data:
+  tls_config:

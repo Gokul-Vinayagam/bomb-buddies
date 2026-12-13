@@ -34,7 +34,8 @@ func run() -> void:
 			"timing",
 			"wiring",
 			"fuses",
-			"onboarding"
+			"onboarding",
+			"online"
 		]:
 			var overlay: RepairPanel
 			match screen:
@@ -43,6 +44,8 @@ func run() -> void:
 					overlay = RepairPanel.new()
 					menu.add_child(overlay)
 					overlay.build(["timing", "wiring", "fuses"].find(screen), 0)
+				"online":
+					menu.online_settings()
 				"onboarding":
 					menu.onboarding()
 				"lobby":
@@ -80,7 +83,7 @@ func run() -> void:
 			printerr(failure)
 		get_tree().quit(1)
 	else:
-		print("PASS 50 layouts: five aspect ratios × ten screens; bounds and sibling overlap")
+		print("PASS 55 layouts: five aspect ratios × eleven screens; bounds and sibling overlap")
 		get_tree().quit()
 
 

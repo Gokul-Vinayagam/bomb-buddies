@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+python3 "$(dirname "$0")/tools/install_webrtc.py"
 cd "$(dirname "$0")"
 export GODOT_VERSION=4.3
 export ANDROID_HOME="${ANDROID_HOME:-$PWD/.cache/android-sdk}"

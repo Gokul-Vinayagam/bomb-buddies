@@ -241,3 +241,19 @@ func test_safe_area_includes_top_bottom_and_invalid_fallback() -> void:
 	)
 	assert_eq(margins, Vector4(40, 30, 60, 40))
 	assert_eq(Comfort.safe_margins(Rect2i(), Vector2i.ZERO, Vector2.ONE), Vector4(20, 20, 20, 20))
+
+
+func test_climb_lower_platform_fall_restores_checkpoint() -> void:
+	var sim := MatchSim.new()
+	sim.setup(2, 0, 6)
+	sim.task_progress = 7
+	sim.checkpoint = 4.0
+	for slot: int in range(6):
+		sim.players[slot]["p"] = ArenaMap.climb_target(6, slot)
+		sim.players[slot]["ground"] = true
+	sim.players[5]["p"] = ArenaMap.climb_target(3, 5)
+	sim.step_rope()
+	assert_eq(sim.task_progress, 4)
+	assert_eq(sim.players[0]["p"], ArenaMap.climb_target(3, 0))
+	assert_eq(sim.players[5]["p"], ArenaMap.climb_target(3, 5))
+	assert_false(sim.over)

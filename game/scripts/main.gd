@@ -64,6 +64,7 @@ func _ready() -> void:
 	)
 	menu.host_requested.connect(host_room)
 	menu.join_requested.connect(join_room)
+	menu.online_requested.connect(online_room)
 	session = PartySession.new()
 	session.name = "Session"
 	add_child(session)
@@ -99,11 +100,16 @@ func _ready() -> void:
 	if "--smoke" in args:
 		test_ticks = 180
 		start_local(test_mode, test_arena, true)
+	elif "--online-host" in args:
+		test_host = true
+		online_room("ws://127.0.0.1:9080", "", [])
 	elif "--host" in args:
 		test_host = true
 		host_room()
 	else:
 		for arg: String in args:
+			if arg.begins_with("--online-join="):
+				online_room("ws://127.0.0.1:9080", arg.trim_prefix("--online-join="), [])
 			if arg.begins_with("--join="):
 				join_room(arg.trim_prefix("--join="))
 		if "--solo" in args:
@@ -579,3 +585,14 @@ func open_repair() -> void:
 			if is_instance_valid(controls):
 				controls.set_process_input(true)
 	)
+
+
+func online_room(url: String, code: String, servers: Array) -> void:
+	var error := session.connect_online(url, code, servers)
+	if error != OK:
+		menu.status.text = (
+			"Online unavailable (%d). Use WSS and install the WebRTC extension." % error
+		)
+	else:
+		menu.status.text = "Connecting to signaling; awaiting room and ICE negotiation..."
+		menu.start_button.text = "START PARTY" if code.is_empty() else "WAITING FOR HOST"

@@ -338,6 +338,12 @@ func step_hot_bomb() -> void:
 
 
 func step_rope() -> void:
+	# Falling onto a lower platform must recover too; the base floor prevents void falls.
+	var required_height := ArenaMap.climb_target(task_progress, 0).y
+	for buddy: Dictionary in players:
+		if bool(buddy["ground"]) and required_height - Vector3(buddy["p"]).y > 1.3:
+			eliminate(int(buddy["id"]))
+			return
 	# The native rope remains authoritative; progression requires every player to land.
 	for p: Dictionary in players:
 		var target := ArenaMap.climb_target(task_progress, int(p["id"]))

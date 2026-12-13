@@ -8,3 +8,10 @@ build/
 game/android/
 !tests/results/v0.2/*.log
 !tests/results/v0.3/**/*.log
+# Native WebRTC fetched with a pinned digest; never store local online secrets.
+game/addons/webrtc_native/
+.env
+*.pem
+*.key
+online.local.json
+!tests/results/v0.4/**/*.log

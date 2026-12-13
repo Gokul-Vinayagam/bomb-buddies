@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 class_name PartySession
 extends Node
 
@@ -16,7 +17,8 @@ const CONNECTION_HELP := (
 
 var looks: Array = []
 var port := 47778
-var peer: ENetMultiplayerPeer
+var peer: MultiplayerPeer
+var online: OnlineTransport
 var hosting := false
 var active := false
 var members: Dictionary = {}
@@ -39,8 +41,8 @@ func _ready() -> void:
 			port = int(arg.trim_prefix("--net-port="))
 	multiplayer.peer_connected.connect(
 		func(id: int) -> void:
-			if peer != null and (hosting or id == 1):
-				peer.get_peer(id).set_timeout(32, 1000, 5000)
+			if peer is ENetMultiplayerPeer and (hosting or id == 1):
+				(peer as ENetMultiplayerPeer).get_peer(id).set_timeout(32, 1000, 5000)
 	)
 	multiplayer.peer_disconnected.connect(_disconnected)
 	multiplayer.connected_to_server.connect(_connected)
@@ -60,7 +62,7 @@ func _ready() -> void:
 func host() -> Error:
 	close()
 	peer = ENetMultiplayerPeer.new()
-	var result := peer.create_server(port, 5, 3)
+	var result := (peer as ENetMultiplayerPeer).create_server(port, 5, 3)
 	DiagnosticsService.record("enet_bind", "UDP port=%d result=%d" % [port, result])
 	if result != OK:
 		return result
@@ -84,7 +86,7 @@ func join(address: String) -> Error:
 	if not address.is_valid_ip_address():
 		return ERR_INVALID_PARAMETER
 	peer = ENetMultiplayerPeer.new()
-	var result := peer.create_client(address, port, 3)
+	var result := (peer as ENetMultiplayerPeer).create_client(address, port, 3)
 	DiagnosticsService.record("enet_connect", "%s:%d result=%d" % [address, port, result])
 	if result == OK:
 		multiplayer.multiplayer_peer = peer
@@ -307,7 +309,11 @@ func _process(delta: float) -> void:
 	):
 		ping_clock = 0
 		ping.rpc_id(1, Time.get_ticks_msec())
-	if connect_elapsed > 8 and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+	if (
+		online == null
+		and connect_elapsed > 8
+		and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED
+	):
 		close()
 		DiagnosticsService.record("connection_timeout", CONNECTION_HELP)
 		notice.emit(CONNECTION_HELP)
@@ -340,6 +346,10 @@ func refresh_beacon() -> void:
 
 
 func close() -> void:
+	if online != null:
+		online.stop()
+		online.queue_free()
+		online = null
 	if peer != null:
 		peer.close()
 	peer = null
@@ -391,3 +401,43 @@ func compact_members() -> void:
 	for id: int in members:
 		members[id]["slot"] = next_slot
 		next_slot += 1
+
+
+func connect_online(url: String, code: String, servers: Array = []) -> Error:
+	close()
+	online = OnlineTransport.new()
+	add_child(online)
+	online.failed.connect(
+		func(message: String) -> void:
+			var was_active := active
+			close()
+			if was_active:
+				host_lost.emit()
+			notice.emit(message)
+	)
+	online.status.connect(func(message: String) -> void: notice.emit(message))
+	online.transport_ready.connect(
+		func(value: WebRTCMultiplayerPeer, server: bool, room: String) -> void:
+			peer = value
+			hosting = server
+			multiplayer.multiplayer_peer = peer
+			if server:
+				members[1] = {
+					"slot": 0,
+					"uuid": str(Profile.data["uuid"]),
+					"token": str(Profile.data["token"]),
+					"name": str(Profile.data["name"]),
+					"look": BuddyAppearance.local()
+				}
+			if discovery != null:
+				discovery.scanning = false
+			notice.emit("Online room " + room + ". Share this code; waiting for peers.")
+	)
+	var error := online.open(url, code, servers)
+	if error != OK:
+		close()
+	return error
+
+
+func _exit_tree() -> void:
+	close()
