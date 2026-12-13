@@ -20,6 +20,7 @@
 *Six chaotic game modes, 4–6 buddies, offline Wi-Fi/hotspot ENet LAN, and configurable native WebRTC online play.*
 
 [Features](#overview-and-key-features) •
+[Downloads](#android-apk-downloads) •
 [Screenshots](#visual-previews) •
 [Game Modes](#six-game-modes) •
 [Controls](#controls-and-gameplay) •
@@ -322,6 +323,20 @@ python tests/integration.py --godot /path/to/godot --stress --room-code --output
 # 5. Standalone UDP network impairment proxy
 python tools/net_sim.py --listen 48000 --target 127.0.0.1:47778 --rtt 80 --jitter 10 --loss 0.05
 ```
+
+---
+
+## Android APK Downloads
+
+Pre-built Android APKs are published under **[GitHub Releases (`v0.4.0-dev`)](https://github.com/Gokul-Vinayagam/bomb-buddies/releases/tag/v0.4.0-dev)** and on the **[GitHub Pages site](https://gokul-vinayagam.github.io/bomb-buddies/)** *(compiled `.apk` binaries are kept in GitHub Releases rather than committed to the Git source tree per `.gitignore` and `CONTRIBUTING.md`)*.
+
+| Variant | Renderer | Download | Size | SHA256 (`tests/results/v0.4/apk-sha256.txt`) |
+| :--- | :--- | :--- | :---: | :--- |
+| **Mobile** | Vulkan (`mobile`) | [`BombBuddies-v0.4-Mobile.apk`](https://github.com/Gokul-Vinayagam/bomb-buddies/releases/download/v0.4.0-dev/BombBuddies-v0.4-Mobile.apk) | `28.4 MB` | `7a0564536ab2446390e7a5c5166865caedde7bfc3c892b3cb8edc113eb7a6980` |
+| **Compatibility** | OpenGL ES 3 (`gl_compatibility`) | [`BombBuddies-v0.4-Compatibility.apk`](https://github.com/Gokul-Vinayagam/bomb-buddies/releases/download/v0.4.0-dev/BombBuddies-v0.4-Compatibility.apk) | `28.4 MB` | `61a9a9c904f7f6b842a9570a97f2c082600b5418ddfc99aa7a9900b06a171f93` |
+
+- **Requirements & Signing:** Android `8+` (`minSdk 26`), `arm64-v8a`, development v2 signature (`org.bombbuddies.party` — install one variant at a time; uninstall before switching between local/release and CI builds). Checksums: [`SHA256SUMS.txt`](https://github.com/Gokul-Vinayagam/bomb-buddies/releases/download/v0.4.0-dev/SHA256SUMS.txt).
+- **Latest CI Builds:** View all automated prereleases on the **[Releases page](https://github.com/Gokul-Vinayagam/bomb-buddies/releases)**. Physical Android hardware verification remains **unverified** ([PHONE_TEST_PROTOCOL.md](PHONE_TEST_PROTOCOL.md)).
 
 ---
 
